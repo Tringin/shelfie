@@ -85,18 +85,18 @@ enum ShellGenerator {
             let app = quote(s.appPath)
             if s.defaultToCurrentFolder {
                 lines.append("  if [ $# -eq 0 ]; then")
-                lines.append("    open -a \(app) .")
+                lines.append("    _shelfie_open -a \(app) .")
                 lines.append("  else")
-                lines.append("    open -a \(app) \"$@\"")
+                lines.append("    _shelfie_open -a \(app) \"$@\"")
                 lines.append("  fi")
             } else {
-                lines.append("  open -a \(app) \"$@\"")
+                lines.append("  _shelfie_open -a \(app) \"$@\"")
             }
         case .goToFolder:
             switch s.folderAction {
             case .terminal: lines.append("  cd \(quote(s.folderPath)) || return")
-            case .finder: lines.append("  open \(quote(s.folderPath))")
-            case .both: lines += ["  cd \(quote(s.folderPath)) || return", "  open ."]
+            case .finder: lines.append("  _shelfie_open \(quote(s.folderPath))")
+            case .both: lines += ["  cd \(quote(s.folderPath)) || return", "  _shelfie_open ."]
             }
         case .command:
             lines += s.command
@@ -140,8 +140,26 @@ enum ShellGenerator {
         return parts.joined(separator: "\n\n") + "\n"
     }
 
+    /// Shelfie's own helper for opening folders, files and apps, so the file also works on Linux.
+    /// On a Mac it is the normal "open". On Linux it uses xdg-open. Your own "open" command is never touched.
+    static let openHelper = """
+    # Opens folders and files: the Mac "open", or xdg-open on Linux.
+    _shelfie_open() {
+      case "$OSTYPE" in
+        darwin*) command open "$@" ;;
+        *)
+          if [ "$1" = "-a" ]; then
+            echo "Shelfie: Open in App shortcuts only work on a Mac." >&2
+            return 1
+          fi
+          ( xdg-open "${1:-.}" >/dev/null 2>&1 & )
+          ;;
+      esac
+    }
+    """
+
     static func script(for shortcuts: [Shortcut]) -> String {
-        assemble(header, shortcuts, function(for:))
+        assemble(header + "\n\n" + openHelper, shortcuts, function(for:))
     }
 
     // MARK: - fish
