@@ -1,0 +1,51 @@
+<div align="center">
+
+# >_ Terminal Shortcuts
+
+**Your own terminal shortcuts, in one nice little Mac app.**
+
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
+![SwiftUI](https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+
+</div>
+
+<!-- ![Screenshot](docs/screenshot.png) -->
+
+I kept writing little shortcuts for my terminal. Open this folder in my editor, jump to that project,
+run my usual git routine. A few months later I never remembered what I had made or how.
+
+So now they all live in one app where I can see them, change them and turn them on or off.
+
+A few ideas of what you can make:
+
+| You type | What happens |
+|---|---|
+| `projects` | jumps into your projects folder |
+| `here` | opens the folder you're in with Finder |
+| `update` | updates everything installed with Homebrew |
+| `myip` | shows your public IP address |
+| `serve` | starts a quick web server in the current folder |
+| `ports` | lists which apps are using which ports |
+
+## Install
+
+```bash
+git clone https://github.com/zeaiso/TerminalShortcuts.git
+cd TerminalShortcuts
+./build.sh install
+```
+
+Then open **Terminal Shortcuts** from `~/Applications` and click **Add to ~/.zshrc** once. Done.
+
+## Docs
+
+* [Getting started](docs/getting-started.md)
+* [Shortcut types](docs/shortcut-types.md)
+* [How it works](docs/how-it-works.md)
+* [FAQ](docs/faq.md)
+* [Contributing](docs/contributing.md)
+
+## License
+
+[MIT](LICENSE)
