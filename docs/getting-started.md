@@ -2,6 +2,15 @@
 
 ## Install
 
+With [Homebrew](https://brew.sh):
+
+```bash
+brew tap zeaiso/shelfie https://github.com/zeaiso/shelfie
+brew install --cask shelfie
+```
+
+Or download it yourself:
+
 1. Download the **Shelfie .dmg** file from the [latest release](https://github.com/zeaiso/shelfie/releases/latest)
 2. Open it and drag **Shelfie** into **Applications**
 3. Open Shelfie from your Applications folder or with Spotlight

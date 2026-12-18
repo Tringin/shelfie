@@ -52,4 +52,4 @@ and **View Script** in the toolbar shows the whole file for every shell.
 * Shortcuts with problems, like a missing app or a duplicate name, are left out of the script until you fix them.
 * Before a config file is changed, a backup is saved next to it, for example `~/.zshrc.shelfie-backup`.
 
-Next: [FAQ](faq.md)
+Next: [On Linux](linux.md)

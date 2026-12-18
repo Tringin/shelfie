@@ -242,6 +242,11 @@ code { font: 0.86em var(--mono); background: rgba(111, 88, 73, 0.12); padding: 0
 .cta h2 { font: 400 clamp(3.4rem, 8vw, 7rem)/0.92 var(--display); color: var(--espresso); letter-spacing: 0.01em; }
 .cta h2 span { color: var(--latte); }
 .cta p { color: var(--muted); font-weight: 500; }
+.cta .brew a, .cta .linux a { color: var(--espresso); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--caramel); }
+.cta .brew a:hover, .cta .linux a:hover { text-decoration-color: var(--espresso); }
+.cta .brew { margin-top: 14px; }
+.cta .linux { margin-top: 10px; }
+
 .note-b { position: absolute; right: 13%; bottom: 40px; font-size: 1.8rem; color: var(--latte) !important; transform: rotate(-6deg); }
 
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding-top: 34px; padding-bottom: 50px; border-top: 1.5px solid var(--line); color: var(--muted); font-size: 0.95rem; }

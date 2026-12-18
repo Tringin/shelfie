@@ -33,9 +33,22 @@ Look at **Found in Shell**.
 **File → Export Shortcuts** saves them to a file. On the other Mac use **File → Import Shortcuts**.
 Shortcuts you already have there are skipped.
 
+### Can I use my shortcuts on Linux?
+
+Yes. Copy `~/.shelfie.sh` to your Linux machine and load it from your `~/.bashrc`.
+[Here's how](linux.md).
+
+### How do I update Shelfie?
+
+Shelfie checks for a new version once a day and shows a note at the bottom of the sidebar.
+You can also check right away with **Shelfie › Check for Updates**.
+Installed with Homebrew? Then run `brew upgrade --cask shelfie`.
+
+The check only asks GitHub for the newest release. You can turn it off in **Settings**.
+
 ### How do I uninstall it?
 
 1. In **Settings**, disconnect every shell
-2. Delete the app
+2. Delete the app, or run `brew uninstall --cask shelfie`
 3. Delete `~/.shelfie.sh`
 4. Delete `~/Library/Application Support/Shelfie`

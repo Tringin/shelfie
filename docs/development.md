@@ -8,7 +8,11 @@ Ideas, bug reports and pull requests are welcome.
 swift run           # run while developing
 ./build.sh          # build the app into build/
 ./build.sh install  # build and copy to ~/Applications
+swift test          # run the tests
 ```
+
+The tests run the generated scripts for real in zsh and bash (and fish, if it's installed),
+so a change that would break someone's shell shows up right away.
 
 With Xcode installed, `build.sh` builds `Shelfie.xcodeproj`, which also registers the
 actions for the Shortcuts app, Spotlight and Siri. You can open that project in Xcode too.
@@ -32,6 +36,9 @@ just without those actions. Both use the same files in `Sources/Shelfie`.
 | `SettingsView.swift` | Settings window |
 | `Runner.swift` | Runs shortcuts in Terminal or iTerm |
 | `ShortcutsActions.swift` | The actions for the Shortcuts app, Spotlight and Siri |
+| `UpdateChecker.swift` | Looks for a newer release on GitHub |
+
+The Homebrew cask lives in `Casks/shelfie.rb`, so this repo is its own Homebrew tap.
 
 All in `Sources/Shelfie/`.
 
@@ -43,6 +50,9 @@ All in `Sources/Shelfie/`.
 
 This builds a universal app, signs it with your Developer ID, has Apple notarize it and puts
 `Shelfie-1.0.0.dmg` and `Shelfie-1.0.0.zip` into `dist/`. Upload both to a new GitHub release.
+
+The script also points the Homebrew cask in `Casks/shelfie.rb` at the new version.
+Commit and push it once the GitHub release is up, so `brew upgrade` finds the new version.
 
 You need a **Developer ID Application** certificate (Xcode, Settings, Accounts, Manage Certificates)
 and notary credentials stored once:

@@ -31,6 +31,8 @@ put them on a hotkey, or pass their output to Apple Intelligence. [See how](docs
 
 Sort your shortcuts into groups, run them right from the menu bar, use them in zsh, bash and fish, and export them to another Mac.
 
+Work on a Mac but use Linux at home? The file Shelfie writes works there too. [Take your shortcuts with you](docs/linux.md)
+
 A few ideas of what you can make:
 
 | You type | What happens |
@@ -47,6 +49,13 @@ A few ideas of what you can make:
 
 ## Install
 
+```bash
+brew tap zeaiso/shelfie https://github.com/zeaiso/shelfie
+brew install --cask shelfie
+```
+
+Or by hand:
+
 1. Download the **Shelfie .dmg** file from the [latest release](https://github.com/zeaiso/shelfie/releases/latest)
 2. Open it and drag **Shelfie** into **Applications**
 3. Open Shelfie and click **Connect** once. Done.
@@ -60,6 +69,7 @@ Rather build it yourself? See [Getting started](docs/getting-started.md#build-it
 * [Shortcuts, Spotlight and Siri](docs/shortcuts-app.md)
 * [Shortcut types](docs/shortcut-types.md)
 * [How it works](docs/how-it-works.md)
+* [On Linux](docs/linux.md)
 * [FAQ](docs/faq.md)
 * [Contributing](docs/development.md)
 
