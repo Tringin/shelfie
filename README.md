@@ -61,7 +61,7 @@ Rather build it yourself? See [Getting started](docs/getting-started.md#build-it
 * [Shortcut types](docs/shortcut-types.md)
 * [How it works](docs/how-it-works.md)
 * [FAQ](docs/faq.md)
-* [Contributing](docs/contributing.md)
+* [Contributing](docs/development.md)
 
 ## License
 

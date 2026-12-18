@@ -43,6 +43,6 @@ Everything else works on any Mac with macOS 14 or newer.
 * Get Output runs in your home folder unless you pick another one under **In Folder**.
 * It stops after two minutes, so it's not meant for servers or anything that keeps running.
 * Colors are removed from the output so it reads well as plain text.
-* If you build the app yourself, the actions only show up when Xcode is installed. See [Contributing](contributing.md).
+* If you build the app yourself, the actions only show up when Xcode is installed. See [Contributing](development.md).
 
 Next: [Shortcut types](shortcut-types.md)

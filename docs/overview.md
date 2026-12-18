@@ -13,4 +13,4 @@ see all of them at a glance and never wonder again how you set one up.
 4. [Shortcut types](shortcut-types.md): open in an app, go to a folder, run a command
 5. [How it works](how-it-works.md): what the app writes and where
 6. [FAQ](faq.md): reloading, uninstalling, troubleshooting
-7. [Contributing](contributing.md): build from source and help out
+7. [Contributing](development.md): build from source and help out
