@@ -37,6 +37,9 @@ final class ShortcutStore {
         if migrated {
             saveNow()
             Migration.removeOldScript()
+        } else if (try? String(contentsOf: ShellKind.posixScriptURL, encoding: .utf8)) != generatedScript {
+            // A new version of Shelfie may write the file a little differently: refresh it on launch.
+            saveNow()
         }
         NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
