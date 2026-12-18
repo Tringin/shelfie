@@ -15,10 +15,16 @@ struct ShelfieApp: App {
             ContentView()
                 .environment(store)
                 .frame(minWidth: 900, minHeight: 560)
-                .onAppear { NSApp.activate(ignoringOtherApps: true) }
+                .onAppear {
+                    NSApp.activate(ignoringOtherApps: true)
+                    UpdateChecker.shared.checkIfDue()
+                }
         }
         .windowToolbarStyle(.unified)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { UpdateChecker.shared.checkNow() }
+            }
             CommandGroup(replacing: .newItem) {
                 Button("New Shortcut…") { store.startCreating() }
                     .keyboardShortcut("n")

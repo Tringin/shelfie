@@ -6,6 +6,7 @@ enum Prefs {
     static let hideDockIcon = "hideDockIcon"
     static let terminalApp = "terminalApp"
     static let menuClickRuns = "menuClickRuns"
+    static let checkForUpdates = "checkForUpdates"
 
     @MainActor
     static func applyDockPolicy() {
@@ -21,6 +22,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.hideDockIcon) private var hideDockIcon = false
     @AppStorage(Prefs.terminalApp) private var terminalApp = TerminalApp.terminal.rawValue
     @AppStorage(Prefs.menuClickRuns) private var menuClickRuns = true
+    @AppStorage(Prefs.checkForUpdates) private var checkForUpdates = true
     @State private var confirmDisconnect: ShellKind?
 
     var body: some View {
@@ -62,6 +64,22 @@ struct SettingsView: View {
                     .help("The app then only lives in the menu bar")
             }
 
+            Section {
+                Toggle("Check for new versions once a day", isOn: $checkForUpdates)
+                HStack {
+                    Text("You have Shelfie \(UpdateChecker.shared.currentVersion)")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Check Now") { UpdateChecker.shared.checkNow() }
+                        .disabled(UpdateChecker.shared.isChecking)
+                }
+            } header: {
+                Text("Updates")
+            } footer: {
+                Text("Shelfie only asks GitHub for its newest release. Nothing about you or your shortcuts is sent.")
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Your shortcuts") {
                 HStack {
                     Button("Export…") { exportShortcuts(store) }
@@ -71,7 +89,7 @@ struct SettingsView: View {
                         NSWorkspace.shared.activateFileViewerSelecting([ShortcutStore.dataURL])
                     }
                 }
-                Text("Export to a file to back up your shortcuts or move them to another Mac.")
+                Text("Export to a file to back up your shortcuts or move them to another Mac. To use them on Linux, see the docs.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

@@ -321,6 +321,15 @@ struct StatusPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let update = UpdateChecker.shared.available {
+                Button {
+                    UpdateChecker.shared.showUpdateAlert()
+                } label: {
+                    Label("Shelfie \(update.version) is available", systemImage: "arrow.down.circle.fill")
+                }
+                .buttonStyle(.link)
+                .help("See how to update")
+            }
             if let message = store.message {
                 Label(message, systemImage: "checkmark.circle")
                     .foregroundStyle(.secondary)
