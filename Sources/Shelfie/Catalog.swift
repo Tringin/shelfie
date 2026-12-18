@@ -311,13 +311,31 @@ enum Catalog {
             case unix = "Everyday commands"
             case command = "Mac only commands"
             case key = "Keyboard tricks"
+            case installed = "Installed on this Mac"
         }
         let id: String
         let kind: Kind
         let title: String
         let summary: String
         let examples: [Example]
-        var manPage: String? { kind == .key ? nil : title.components(separatedBy: " ").first }
+        /// For commands found on this Mac: where it lives, which group it belongs to, and whether it has a manual.
+        var path: String? = nil
+        var group: String? = nil
+        var hasManual = true
+        var manPage: String? { kind == .key || !hasManual ? nil : title.components(separatedBy: " ").first }
+
+        init(id: String, kind: Kind, title: String, summary: String, examples: [Example]) {
+            self.id = id; self.kind = kind; self.title = title; self.summary = summary; self.examples = examples
+        }
+
+        init(installed c: InstalledCommands.Command) {
+            self.init(id: "bin.\(c.name)", kind: .installed, title: c.name,
+                      summary: c.summary.map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? "No description in the manual pages",
+                      examples: [])
+            path = c.path
+            group = c.source.rawValue
+            hasManual = c.summary != nil
+        }
     }
 
     private static func cmd(_ title: String, _ summary: String, _ examples: [(String, String)]) -> Basic {

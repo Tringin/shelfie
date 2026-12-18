@@ -120,37 +120,74 @@ struct IdeaDetail: View {
 // MARK: - macOS basics
 
 struct BasicsList: View {
+    @Environment(ShortcutStore.self) private var store
     let search: String
     @Binding var selection: Catalog.Basic.ID?
+    @AppStorage("showUndescribedCommands") private var showAll = false
 
-    private func items(_ kind: Catalog.Basic.Kind) -> [Catalog.Basic] {
-        Catalog.basics.filter {
-            $0.kind == kind && (search.isEmpty
-                || $0.title.localizedCaseInsensitiveContains(search)
-                || $0.summary.localizedCaseInsensitiveContains(search)
-                || $0.examples.contains { $0.code.localizedCaseInsensitiveContains(search) })
+    /// Installed commands without a manual page are mostly system helpers, so they stay hidden unless you ask.
+    private var installed: [Catalog.Basic] {
+        showAll ? store.installedCommands : store.installedCommands.filter(\.hasManual)
+    }
+    private var hiddenCount: Int { store.installedCommands.count - store.installedCommands.filter(\.hasManual).count }
+
+    private func matches(_ item: Catalog.Basic) -> Bool {
+        search.isEmpty
+            || item.title.localizedCaseInsensitiveContains(search)
+            || item.summary.localizedCaseInsensitiveContains(search)
+            || item.examples.contains { $0.code.localizedCaseInsensitiveContains(search) }
+    }
+
+    /// The hand written basics first, then everything installed on this Mac, grouped by where it came from.
+    private var sections: [(title: String, items: [Catalog.Basic])] {
+        let written = [Catalog.Basic.Kind.unix, .command, .key].map { kind in
+            (kind.rawValue, Catalog.basics.filter { $0.kind == kind && matches($0) })
         }
+        let found = InstalledCommands.Source.allCases.map { source in
+            (source.rawValue, installed.filter { $0.group == source.rawValue && matches($0) })
+        }
+        return (written + found).filter { !$0.1.isEmpty }.map { (title: $0.0, items: $0.1) }
     }
 
     var body: some View {
         List(selection: $selection) {
-            ForEach([Catalog.Basic.Kind.unix, .command, .key], id: \.self) { kind in
-                let list = items(kind)
-                if !list.isEmpty {
-                    Section(kind.rawValue) {
-                        ForEach(list) { item in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.title)
-                                    .font(.system(.body, design: kind == .key ? .default : .monospaced).weight(.medium))
-                                Text(item.summary)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
-                            .padding(.vertical, 2)
-                            .tag(item.id)
+            ForEach(sections, id: \.title) { section in
+                Section {
+                    ForEach(section.items) { item in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title)
+                                .font(.system(.body, design: item.kind == .key ? .default : .monospaced).weight(.medium))
+                            Text(item.summary)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        .padding(.vertical, 2)
+                        .tag(item.id)
+                    }
+                } header: {
+                    Text("\(section.title)  \(section.items.count)")
+                }
+            }
+            if store.installedCommands.isEmpty {
+                Section("Installed on this Mac") {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small)
+                        Text("Looking for the commands on this Mac…").foregroundStyle(.secondary)
+                    }
+                }
+            } else if hiddenCount > 0 && search.isEmpty {
+                Section {
+                    Toggle(isOn: $showAll) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Show \(hiddenCount) commands without a manual")
+                            Text("Mostly helpers macOS uses by itself")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
                     }
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
                 }
             }
         }
@@ -160,13 +197,14 @@ struct BasicsList: View {
 struct BasicDetail: View {
     @Environment(ShortcutStore.self) private var store
     let item: Catalog.Basic
+    @State private var manual: InstalledCommands.Manual?
+    @State private var loadingManual = false
 
     var body: some View {
         Form {
             Section {
                 HStack(spacing: 14) {
-                    SymbolTile(symbol: item.kind == .key ? "keyboard" : (item.kind == .unix ? "chevron.left.forwardslash.chevron.right" : "apple.logo"),
-                               color: item.kind == .key ? .teal : (item.kind == .unix ? .indigo : .pink), size: 52)
+                    SymbolTile(symbol: symbol, color: color, size: 52)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.title)
                             .font(.system(size: 22, weight: .semibold,
@@ -214,8 +252,73 @@ struct BasicDetail: View {
                         .foregroundStyle(.secondary)
                 }
             }
+
+            if item.kind == .installed {
+                if loadingManual {
+                    Section { ProgressView().controlSize(.small).frame(maxWidth: .infinity) }
+                }
+                if let manual, !manual.usage.isEmpty {
+                    Section("How to use it") {
+                        CodeBlock(code: manual.usage.joined(separator: "\n"))
+                    }
+                }
+                if let manual, !manual.about.isEmpty {
+                    Section("What it does") {
+                        Text(manual.about)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+
+            if item.kind == .installed, let path = item.path {
+                Section {
+                    LabeledContent("Where it lives") {
+                        Text((path as NSString).abbreviatingWithTildeInPath)
+                            .font(.system(.body, design: .monospaced))
+                            .textSelection(.enabled)
+                    }
+                    if let group = item.group { LabeledContent("Came with", value: group.replacingOccurrences(of: "Installed with ", with: "")) }
+                    HStack {
+                        Spacer()
+                        Button("Make a Shortcut…") { makeShortcut(from: Catalog.Example(code: item.title, meaning: item.summary)) }
+                            .help("Creates a shortcut that runs \(item.title)")
+                    }
+                } footer: {
+                    Text(item.hasManual
+                         ? "Found on this Mac. Open Manual shows everything it can do."
+                         : "Found on this Mac. It has no manual page, but most commands explain themselves with \(item.title) --help.")
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
         .formStyle(.grouped)
+        .task(id: item.id) {
+            manual = nil
+            guard item.kind == .installed, item.hasManual else { return }
+            loadingManual = true
+            let name = item.title
+            manual = await Task.detached(priority: .userInitiated) { InstalledCommands.manual(for: name) }.value
+            loadingManual = false
+        }
+    }
+
+    private var symbol: String {
+        switch item.kind {
+        case .key: "keyboard"
+        case .unix: "chevron.left.forwardslash.chevron.right"
+        case .command: "apple.logo"
+        case .installed: item.group == InstalledCommands.Source.homebrew.rawValue ? "mug" : "terminal"
+        }
+    }
+
+    private var color: Color {
+        switch item.kind {
+        case .key: .teal
+        case .unix: .indigo
+        case .command: .pink
+        case .installed: item.group == InstalledCommands.Source.homebrew.rawValue ? .orange : .gray
+        }
     }
 
     private func makeShortcut(from example: Catalog.Example) {

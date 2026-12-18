@@ -20,6 +20,9 @@ final class ShortcutStore {
     var connectedShells: Set<ShellKind> = []
     var found: [FoundShortcut] = []
     var ideas: [Idea] = Catalog.allIdeas()
+    /// Every command installed on this Mac that isn't already one of the hand written basics. Loaded in the background.
+    var installedCommands: [Catalog.Basic] = []
+    var allBasics: [Catalog.Basic] { Catalog.basics + installedCommands }
 
     static let dataURL = FileManager.default
         .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -34,6 +37,7 @@ final class ShortcutStore {
         load()
         refreshConnections()
         rescan()
+        loadInstalledCommands()
         if migrated {
             saveNow()
             Migration.removeOldScript()
@@ -45,6 +49,14 @@ final class ShortcutStore {
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.saveNow() }
+        }
+    }
+
+    func loadInstalledCommands() {
+        Task.detached(priority: .utility) {
+            let known = Set(Catalog.basics.compactMap { $0.kind == .key ? nil : $0.title.components(separatedBy: " ").first })
+            let found = InstalledCommands.scan().filter { !known.contains($0.name) }.map(Catalog.Basic.init(installed:))
+            await MainActor.run { self.installedCommands = found }
         }
     }
 

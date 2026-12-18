@@ -97,11 +97,11 @@ struct ContentView: View {
                                        description: Text("Ready made shortcuts you can add and change."))
             }
         case .basics:
-            if let id = basicSelection, let item = Catalog.basics.first(where: { $0.id == id }) {
+            if let id = basicSelection, let item = store.allBasics.first(where: { $0.id == id }) {
                 BasicDetail(item: item)
             } else {
                 ContentUnavailableView("Learn the Basics", systemImage: "book",
-                                       description: Text("Commands and keyboard tricks that already work in every Mac terminal."))
+                                       description: Text("Commands and keyboard tricks that already work in your terminal, plus every command installed on this Mac."))
             }
         case .found:
             if let id = foundSelection, let item = store.found.first(where: { $0.id == id }) {
@@ -118,7 +118,7 @@ struct ContentView: View {
         case .mine: store.shortcuts.count
         case .found: store.found.filter { !store.hasShortcut(named: $0.name) }.count
         case .ideas: store.ideas.count
-        case .basics: Catalog.basics.count
+        case .basics: Catalog.basics.count + store.installedCommands.filter(\.hasManual).count
         }
     }
 }
