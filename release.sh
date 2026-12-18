@@ -81,11 +81,14 @@ echo
 echo "Done:"
 (cd dist && shasum -a 256 "Shelfie-$VERSION.dmg" "Shelfie-$VERSION.zip")
 
+# Remember the version in the source too, so local builds (./build.sh) know which version they are.
+plutil -replace CFBundleShortVersionString -string "$VERSION" "$(dirname "$0")/Support/Info.plist"
+
 # Homebrew: point the cask at this version (the zip is what brew downloads).
 CASK="$(dirname "$0")/Casks/shelfie.rb"
 if [[ -f "$CASK" ]]; then
   SHA="$(shasum -a 256 "dist/Shelfie-$VERSION.zip" | cut -d' ' -f1)"
   sed -i '' -E "s/^  version \".*\"/  version \"$VERSION\"/; s/^  sha256 \".*\"/  sha256 \"$SHA\"/" "$CASK"
   echo
-  echo "Updated Casks/shelfie.rb to $VERSION. Commit and push it once the GitHub release is up."
+  echo "Updated Casks/shelfie.rb and Support/Info.plist to $VERSION. Commit and push them once the GitHub release is up."
 fi
