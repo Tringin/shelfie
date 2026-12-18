@@ -117,7 +117,8 @@ struct ContentView: View {
         switch section {
         case .mine: store.shortcuts.count
         case .found: store.found.filter { !store.hasShortcut(named: $0.name) }.count
-        case .ideas, .basics: 0
+        case .ideas: store.ideas.count
+        case .basics: Catalog.basics.count
         }
     }
 }
