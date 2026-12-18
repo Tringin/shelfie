@@ -6,9 +6,9 @@ No magic and nothing running in the background. The app just writes plain shell 
 
 | What | Where |
 |---|---|
-| Your shortcuts | `~/Library/Application Support/TerminalShortcuts/shortcuts.json` |
-| Script for zsh and bash | `~/.terminal-shortcuts.sh` |
-| Script for fish | `~/.config/fish/conf.d/terminal-shortcuts.fish` |
+| Your shortcuts | `~/Library/Application Support/Shelfie/shortcuts.json` |
+| Script for zsh and bash | `~/.shelfie.sh` |
+| Script for fish | `~/.config/fish/conf.d/shelfie.fish` |
 
 ## Connecting a shell
 
@@ -16,8 +16,8 @@ No magic and nothing running in the background. The app just writes plain shell 
 (`~/.zshrc` for zsh, `~/.bash_profile` for bash):
 
 ```bash
-# Terminal Shortcuts app
-[ -f "$HOME/.terminal-shortcuts.sh" ] && source "$HOME/.terminal-shortcuts.sh"
+# Shelfie app
+[ -f "$HOME/.shelfie.sh" ] && source "$HOME/.shelfie.sh"
 ```
 
 **fish** needs no change at all. fish loads everything in its `conf.d` folder by itself,
@@ -50,6 +50,6 @@ and **View Script** in the toolbar shows the whole file for every shell.
 
 * Every change is checked with `zsh -n`, `bash -n` and `fish -n` before you open a new terminal, so a typo can't break your shell.
 * Shortcuts with problems, like a missing app or a duplicate name, are left out of the script until you fix them.
-* Before a config file is changed, a backup is saved next to it, for example `~/.zshrc.terminal-shortcuts-backup`.
+* Before a config file is changed, a backup is saved next to it, for example `~/.zshrc.shelfie-backup`.
 
 Next: [FAQ](faq.md)

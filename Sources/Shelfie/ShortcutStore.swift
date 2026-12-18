@@ -23,16 +23,21 @@ final class ShortcutStore {
 
     static let dataURL = FileManager.default
         .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("TerminalShortcuts/shortcuts.json")
+        .appendingPathComponent("Shelfie/shortcuts.json")
 
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var messageTask: Task<Void, Never>?
     @ObservationIgnored private var loading = false
 
     init() {
+        let migrated = Migration.run()
         load()
         refreshConnections()
         rescan()
+        if migrated {
+            saveNow()
+            Migration.removeOldScript()
+        }
         NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -167,7 +172,7 @@ final class ShortcutStore {
     // MARK: - Export and import
 
     private struct ExportFile: Codable {
-        var app = "Terminal Shortcuts"
+        var app = "Shelfie"
         var version = 1
         var shortcuts: [Shortcut]
     }
@@ -206,7 +211,7 @@ final class ShortcutStore {
             }
             flash("Imported \(added), skipped \(skipped) already there")
         } catch {
-            lastError = "Import failed: this doesn't look like a Terminal Shortcuts file."
+            lastError = "Import failed: this doesn't look like a Shelfie file."
         }
     }
 
@@ -265,7 +270,7 @@ final class ShortcutStore {
             syntaxError = errors.isEmpty ? nil : errors.joined(separator: "\n")
             lastError = nil
             // Let Spotlight, Siri and the Shortcuts app know the list of shortcuts changed.
-            TerminalShortcutsPhrases.updateAppShortcutParameters()
+            ShelfiePhrases.updateAppShortcutParameters()
         } catch {
             lastError = "Saving failed: \(error.localizedDescription)"
         }

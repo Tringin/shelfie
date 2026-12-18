@@ -46,7 +46,7 @@ struct SettingsView: View {
             } header: {
                 Text("Running shortcuts")
             } footer: {
-                Text("Commands run in a new window of this app. Folders open there too. The first time, macOS asks if Terminal Shortcuts may control it.")
+                Text("Commands run in a new window of this app. Folders open there too. The first time, macOS asks if Shelfie may control it.")
                     .foregroundStyle(.secondary)
             }
 
@@ -136,7 +136,7 @@ private struct ShellRow: View {
 func exportShortcuts(_ store: ShortcutStore) {
     let panel = NSSavePanel()
     panel.allowedContentTypes = [.json]
-    panel.nameFieldStringValue = "terminal-shortcuts.json"
+    panel.nameFieldStringValue = "shelfie-shortcuts.json"
     panel.prompt = "Export"
     if panel.runModal() == .OK, let url = panel.url { store.export(to: url) }
 }

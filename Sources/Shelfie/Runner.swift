@@ -99,8 +99,8 @@ enum Runner {
         let code = error[NSAppleScript.errorNumber] as? Int ?? 0
         if code == -1743 {
             let alert = NSAlert()
-            alert.messageText = "Allow Terminal Shortcuts to use \(TerminalApp.current.title)"
-            alert.informativeText = "To run shortcuts, turn on \(TerminalApp.current.title) for Terminal Shortcuts in System Settings › Privacy & Security › Automation."
+            alert.messageText = "Allow Shelfie to use \(TerminalApp.current.title)"
+            alert.informativeText = "To run shortcuts, turn on \(TerminalApp.current.title) for Shelfie in System Settings › Privacy & Security › Automation."
             alert.addButton(withTitle: "Open System Settings")
             alert.addButton(withTitle: "Cancel")
             NSApp.activate(ignoringOtherApps: true)

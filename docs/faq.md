@@ -37,8 +37,8 @@ Shortcuts you already have there are skipped.
 
 1. In **Settings**, disconnect every shell
 2. Delete the app
-3. Delete `~/.terminal-shortcuts.sh`
-4. Delete `~/Library/Application Support/TerminalShortcuts`
+3. Delete `~/.shelfie.sh`
+4. Delete `~/Library/Application Support/Shelfie`
 
 ### Are there similar apps?
 

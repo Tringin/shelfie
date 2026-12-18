@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "TerminalShortcuts",
+    name: "Shelfie",
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
-            name: "TerminalShortcuts",
-            path: "Sources/TerminalShortcuts"
+            name: "Shelfie",
+            path: "Sources/Shelfie"
         )
     ]
 )

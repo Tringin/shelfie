@@ -67,7 +67,7 @@ Click one to run it:
 | Go to Folder | the folder opens in a new terminal window, in Finder, or both |
 | Run Command | a new terminal window opens and runs it |
 
-The first time, macOS asks if Terminal Shortcuts may control your terminal app. Say OK.
+The first time, macOS asks if Shelfie may control your terminal app. Say OK.
 Prefer copying the name instead? Change that in Settings.
 
 If you like, hide the Dock icon so the app only lives in the menu bar.

@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct TerminalShortcutsApp: App {
+struct ShelfieApp: App {
     @State private var store = ShortcutStore.shared
     @AppStorage(Prefs.showInMenuBar) private var showInMenuBar = false
 
@@ -11,7 +11,7 @@ struct TerminalShortcutsApp: App {
     }
 
     var body: some Scene {
-        Window("Terminal Shortcuts", id: "main") {
+        Window("Shelfie", id: "main") {
             ContentView()
                 .environment(store)
                 .frame(minWidth: 900, minHeight: 560)
@@ -47,7 +47,7 @@ struct TerminalShortcutsApp: App {
                 .environment(store)
         }
 
-        MenuBarExtra("Terminal Shortcuts", systemImage: "terminal", isInserted: $showInMenuBar) {
+        MenuBarExtra("Shelfie", systemImage: "terminal", isInserted: $showInMenuBar) {
             MenuBarContent()
                 .environment(store)
         }
@@ -76,7 +76,7 @@ struct MenuBarContent: View {
             }
         }
         Divider()
-        Button("Open Terminal Shortcuts…") { show() }
+        Button("Open Shelfie…") { show() }
             .keyboardShortcut("o")
         Button("New Shortcut…") {
             show()

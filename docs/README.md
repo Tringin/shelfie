@@ -1,4 +1,4 @@
-# Terminal Shortcuts
+# Shelfie
 
 A small Mac app for the terminal shortcuts you make yourself.
 

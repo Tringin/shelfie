@@ -7,11 +7,11 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		A10000000000000000000001 /* TerminalShortcuts.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TerminalShortcuts.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000001 /* Shelfie.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Shelfie.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A10000000000000000000002 /* Sources/TerminalShortcuts */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Sources/TerminalShortcuts; sourceTree = "<group>"; };
+		A10000000000000000000002 /* Sources/Shelfie */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Sources/Shelfie; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -28,7 +28,7 @@
 		A10000000000000000000004 = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000002 /* Sources/TerminalShortcuts */,
+				A10000000000000000000002 /* Sources/Shelfie */,
 				A10000000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -36,7 +36,7 @@
 		A10000000000000000000005 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000001 /* TerminalShortcuts.app */,
+				A10000000000000000000001 /* Shelfie.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -44,9 +44,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A10000000000000000000006 /* TerminalShortcuts */ = {
+		A10000000000000000000006 /* Shelfie */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000007 /* Build configuration list for PBXNativeTarget "TerminalShortcuts" */;
+			buildConfigurationList = A10000000000000000000007 /* Build configuration list for PBXNativeTarget "Shelfie" */;
 			buildPhases = (
 				A10000000000000000000008 /* Sources */,
 				A10000000000000000000003 /* Frameworks */,
@@ -57,11 +57,11 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				A10000000000000000000002 /* Sources/TerminalShortcuts */,
+				A10000000000000000000002 /* Sources/Shelfie */,
 			);
-			name = TerminalShortcuts;
-			productName = TerminalShortcuts;
-			productReference = A10000000000000000000001 /* TerminalShortcuts.app */;
+			name = Shelfie;
+			productName = Shelfie;
+			productReference = A10000000000000000000001 /* Shelfie.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -74,7 +74,7 @@
 				LastSwiftUpdateCheck = 2700;
 				LastUpgradeCheck = 2700;
 			};
-			buildConfigurationList = A1000000000000000000000B /* Build configuration list for PBXProject "TerminalShortcuts" */;
+			buildConfigurationList = A1000000000000000000000B /* Build configuration list for PBXProject "Shelfie" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -88,7 +88,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A10000000000000000000006 /* TerminalShortcuts */,
+				A10000000000000000000006 /* Shelfie */,
 			);
 		};
 /* End PBXProject section */
@@ -148,8 +148,8 @@
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Support/Info.plist;
-				PRODUCT_BUNDLE_IDENTIFIER = local.terminalshortcuts;
-				PRODUCT_NAME = TerminalShortcuts;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.zeaiso.shelfie;
+				PRODUCT_NAME = Shelfie;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
@@ -163,8 +163,8 @@
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Support/Info.plist;
-				PRODUCT_BUNDLE_IDENTIFIER = local.terminalshortcuts;
-				PRODUCT_NAME = TerminalShortcuts;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.zeaiso.shelfie;
+				PRODUCT_NAME = Shelfie;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -172,7 +172,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A10000000000000000000007 /* Build configuration list for PBXNativeTarget "TerminalShortcuts" */ = {
+		A10000000000000000000007 /* Build configuration list for PBXNativeTarget "Shelfie" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1000000000000000000000E /* Debug */,
@@ -181,7 +181,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A1000000000000000000000B /* Build configuration list for PBXProject "TerminalShortcuts" */ = {
+		A1000000000000000000000B /* Build configuration list for PBXProject "Shelfie" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1000000000000000000000C /* Debug */,

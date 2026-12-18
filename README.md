@@ -1,6 +1,6 @@
 <div align="center">
 
-# >_ Terminal Shortcuts
+# Shelfie
 
 **Your own terminal shortcuts, in one nice little Mac app.**
 
@@ -46,12 +46,12 @@ A few ideas of what you can make:
 ## Install
 
 ```bash
-git clone https://github.com/zeaiso/TerminalShortcuts.git
-cd TerminalShortcuts
+git clone https://github.com/zeaiso/shelfie.git
+cd shelfie
 ./build.sh install
 ```
 
-Then open **Terminal Shortcuts** from `~/Applications` and click **Connect** once. Done.
+Then open **Shelfie** from `~/Applications` and click **Connect** once. Done.
 
 ## Docs
 

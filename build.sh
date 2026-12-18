@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds "Terminal Shortcuts.app" into ./build. Pass "install" to also copy it to ~/Applications.
+# Builds "Shelfie.app" into ./build. Pass "install" to also copy it to ~/Applications.
 #
 # With Xcode installed it builds the Xcode project, which also registers the actions for the
 # Shortcuts app, Spotlight and Siri. With only the Command Line Tools it builds the Swift package:
@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP="build/Terminal Shortcuts.app"
+APP="build/Shelfie.app"
 rm -rf "$APP"
 mkdir -p build
 
@@ -28,14 +28,14 @@ fi
 
 if [[ -n "$XCODE_DIR" ]]; then
   echo "Building with Xcode (Shortcuts actions included)"
-  DEVELOPER_DIR="$XCODE_DIR" xcodebuild -project TerminalShortcuts.xcodeproj -scheme TerminalShortcuts \
+  DEVELOPER_DIR="$XCODE_DIR" xcodebuild -project Shelfie.xcodeproj -scheme Shelfie \
     -configuration Release -derivedDataPath build/DerivedData -quiet build
-  cp -R build/DerivedData/Build/Products/Release/TerminalShortcuts.app "$APP"
+  cp -R build/DerivedData/Build/Products/Release/Shelfie.app "$APP"
 else
   echo "Building with the Command Line Tools (install Xcode to get the Shortcuts actions)"
   swift build -c release
   mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-  cp "$(swift build -c release --show-bin-path)/TerminalShortcuts" "$APP/Contents/MacOS/"
+  cp "$(swift build -c release --show-bin-path)/Shelfie" "$APP/Contents/MacOS/"
   cp Support/Info.plist "$APP/Contents/"
 fi
 
@@ -45,7 +45,7 @@ echo "Built: $PWD/$APP"
 
 if [[ "${1:-}" == "install" || "${1:-}" == "--install" ]]; then
   mkdir -p "$HOME/Applications"
-  rm -rf "$HOME/Applications/Terminal Shortcuts.app"
+  rm -rf "$HOME/Applications/Shelfie.app"
   cp -R "$APP" "$HOME/Applications/"
-  echo "Installed: $HOME/Applications/Terminal Shortcuts.app"
+  echo "Installed: $HOME/Applications/Shelfie.app"
 fi

@@ -2,8 +2,8 @@ import AppIntents
 import AppKit
 
 // Actions for Apple's Shortcuts app, Spotlight and Siri.
-// They let you run your terminal shortcuts without a terminal, hand their output to other
-// actions (for example Apple Intelligence), and create new shortcuts from a workflow.
+// They let you run your terminal shortcuts without a terminal and hand their output to other
+// actions, for example Apple Intelligence.
 
 // MARK: - Your shortcuts as something the Shortcuts app can pick from a list
 
@@ -159,47 +159,9 @@ enum BackgroundShell {
     }
 }
 
-// MARK: - Add
-
-struct AddTerminalShortcutIntent: AppIntent {
-    static let title: LocalizedStringResource = "Add Terminal Shortcut"
-    static let description = IntentDescription(
-        "Creates a new Run Command shortcut. Combine it with an AI action that writes the command for you.")
-    static let openAppWhenRun = false
-
-    @Parameter(title: "Name", description: "The word you'll type in the terminal.") var name: String
-    @Parameter(title: "Command", inputOptions: .init(multiline: true)) var command: String
-    @Parameter(title: "Note") var note: String?
-    @Parameter(title: "Group") var group: String?
-
-    static var parameterSummary: some ParameterSummary {
-        Summary("Add \(\.$name) that runs \(\.$command)") {
-            \.$note
-            \.$group
-        }
-    }
-
-    @MainActor
-    func perform() async throws -> some IntentResult & ReturnsValue<TerminalShortcutEntity> & ProvidesDialog {
-        let store = ShortcutStore.shared
-        let s = Shortcut(name: name.trimmingCharacters(in: .whitespacesAndNewlines),
-                         kind: .command,
-                         command: command.trimmingCharacters(in: .whitespacesAndNewlines),
-                         note: note ?? "",
-                         group: group?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
-        if case .error(let message) = ShellGenerator.validate(s, among: store.shortcuts + [s]) {
-            throw ActionError(message: message)
-        }
-        store.shortcuts.append(s)
-        store.saveNow()
-        return .result(value: TerminalShortcutEntity(s),
-                       dialog: "Added “\(s.name)”. Open a new terminal tab to use it.")
-    }
-}
-
 // MARK: - Ready made phrases for Spotlight and Siri
 
-struct TerminalShortcutsPhrases: AppShortcutsProvider {
+struct ShelfiePhrases: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: RunTerminalShortcutIntent(),
@@ -218,12 +180,6 @@ struct TerminalShortcutsPhrases: AppShortcutsProvider {
             ],
             shortTitle: "Get Output",
             systemImageName: "text.alignleft"
-        )
-        AppShortcut(
-            intent: AddTerminalShortcutIntent(),
-            phrases: ["Add a shortcut to \(.applicationName)"],
-            shortTitle: "Add Shortcut",
-            systemImageName: "plus"
         )
     }
 }

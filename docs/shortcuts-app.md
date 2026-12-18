@@ -3,15 +3,14 @@
 Your terminal shortcuts also show up in Apple's **Shortcuts** app. That means you can run them
 without opening a terminal, chain them together, put them on a hotkey and hand their output to AI.
 
-## The three actions
+## The actions
 
-Search for "Terminal Shortcuts" in the Shortcuts app and you'll find:
+Search for "Shelfie" in the Shortcuts app and you'll find:
 
 | Action | What it does |
 |---|---|
 | **Run Terminal Shortcut** | Runs one of your shortcuts, just like clicking it in the menu bar |
 | **Get Output of Terminal Shortcut** | Runs it quietly in the background and passes along everything it printed |
-| **Add Terminal Shortcut** | Creates a new shortcut from a name and a command |
 
 Every shortcut you make in the app appears in the list right away. No extra setup.
 
@@ -20,8 +19,8 @@ Every shortcut you make in the app appears in the list right away. No extra setu
 Press ⌘ Space and type "Run projects" or just the app's name to see your shortcuts as actions.
 You can also say things like:
 
-* "Run update in Terminal Shortcuts"
-* "Get shortcut output from Terminal Shortcuts"
+* "Run update in Shelfie"
+* "Get shortcut output from Shelfie"
 
 ## Ideas to try
 
@@ -30,9 +29,6 @@ You can also say things like:
 
 **Write your commit message.** Get Output of `gs` in your project folder, then **Use Model** with
 "Write a short commit message for these changes", then **Copy to Clipboard**.
-
-**Let AI make a shortcut.** **Ask for Text** "What should the shortcut do?", then **Use Model** with
-"Write a single zsh command for this, nothing else", then **Add Terminal Shortcut** with that command.
 
 **Start your day.** Run `projects`, Run `update`, then Get Output of `weather` and show it as a notification.
 

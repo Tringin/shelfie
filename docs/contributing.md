@@ -10,16 +10,16 @@ swift run           # run while developing
 ./build.sh install  # build and copy to ~/Applications
 ```
 
-With Xcode installed, `build.sh` builds `TerminalShortcuts.xcodeproj`, which also registers the
+With Xcode installed, `build.sh` builds `Shelfie.xcodeproj`, which also registers the
 actions for the Shortcuts app, Spotlight and Siri. You can open that project in Xcode too.
 With only the Command Line Tools it builds the Swift package instead: the app works the same,
-just without those actions. Both use the same files in `Sources/TerminalShortcuts`.
+just without those actions. Both use the same files in `Sources/Shelfie`.
 
 ## Where things are
 
 | File | What's inside |
 |---|---|
-| `TerminalShortcutsApp.swift` | App start and menu commands |
+| `ShelfieApp.swift` | App start and menu commands |
 | `ContentView.swift` | Sidebar, status panel, script preview |
 | `ShortcutEditor.swift` | The editor on the right |
 | `ShortcutStore.swift` | Saving, loading and the `.zshrc` setup |
@@ -33,7 +33,7 @@ just without those actions. Both use the same files in `Sources/TerminalShortcut
 | `Runner.swift` | Runs shortcuts in Terminal or iTerm |
 | `ShortcutsActions.swift` | The actions for the Shortcuts app, Spotlight and Siri |
 
-All in `Sources/TerminalShortcuts/`.
+All in `Sources/Shelfie/`.
 
 ## Easy first contribution
 

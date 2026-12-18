@@ -8,8 +8,8 @@
 ## Install
 
 ```bash
-git clone https://github.com/zeaiso/TerminalShortcuts.git
-cd TerminalShortcuts
+git clone https://github.com/zeaiso/shelfie.git
+cd shelfie
 ./build.sh install
 ```
 

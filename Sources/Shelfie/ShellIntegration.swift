@@ -8,11 +8,11 @@ enum ShellKind: String, CaseIterable, Identifiable {
 
     static let home = FileManager.default.homeDirectoryForCurrentUser
     /// One script for zsh and bash, they understand the same syntax.
-    static let posixScriptURL = home.appendingPathComponent(".terminal-shortcuts.sh")
-    static let fishScriptURL = home.appendingPathComponent(".config/fish/conf.d/terminal-shortcuts.fish")
+    static let posixScriptURL = home.appendingPathComponent(".shelfie.sh")
+    static let fishScriptURL = home.appendingPathComponent(".config/fish/conf.d/shelfie.fish")
 
-    static let marker = "# Terminal Shortcuts app"
-    static let sourceLine = #"[ -f "$HOME/.terminal-shortcuts.sh" ] && source "$HOME/.terminal-shortcuts.sh""#
+    static let marker = "# Shelfie app"
+    static let sourceLine = #"[ -f "$HOME/.shelfie.sh" ] && source "$HOME/.shelfie.sh""#
 
     var title: String { rawValue }
 
@@ -32,7 +32,7 @@ enum ShellKind: String, CaseIterable, Identifiable {
         switch self {
         case .zsh: "source ~/.zshrc"
         case .bash: "source ~/.bash_profile"
-        case .fish: "source ~/.config/fish/conf.d/terminal-shortcuts.fish"
+        case .fish: "source ~/.config/fish/conf.d/shelfie.fish"
         }
     }
 
@@ -59,13 +59,13 @@ enum ShellKind: String, CaseIterable, Identifiable {
             return FileManager.default.fileExists(atPath: configURL.path)
         case .zsh, .bash:
             let content = (try? String(contentsOf: configURL, encoding: .utf8)) ?? ""
-            return content.contains(".terminal-shortcuts.sh")
+            return content.contains(".shelfie.sh")
         }
     }
 
     var backupURL: URL {
         configURL.deletingLastPathComponent()
-            .appendingPathComponent(configURL.lastPathComponent + ".terminal-shortcuts-backup")
+            .appendingPathComponent(configURL.lastPathComponent + ".shelfie-backup")
     }
 
     /// Adds the loader line (zsh, bash) or creates the conf.d file (fish).
