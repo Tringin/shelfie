@@ -6,8 +6,11 @@ With [Homebrew](https://brew.sh):
 
 ```bash
 brew tap zeaiso/shelfie https://github.com/zeaiso/shelfie
+brew trust zeaiso/shelfie
 brew install --cask shelfie
 ```
+
+Homebrew asks you to trust a tap once before it installs anything from outside its own list. That's what the second line does.
 
 Or download it yourself:
 

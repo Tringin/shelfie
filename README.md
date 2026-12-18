@@ -51,6 +51,7 @@ A few ideas of what you can make:
 
 ```bash
 brew tap zeaiso/shelfie https://github.com/zeaiso/shelfie
+brew trust zeaiso/shelfie
 brew install --cask shelfie
 ```
 
