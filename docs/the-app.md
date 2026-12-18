@@ -46,6 +46,11 @@ A cheat sheet for things that already work, no setup needed:
   (the same as typing `man ls`). The **+** next to an example turns it into one of your own shortcuts.
 * **Keyboard tricks** like Ctrl+R to search old commands, Ctrl+A and Ctrl+E to jump around the line,
   or `!!` to repeat the last command.
+* **Everything installed on your Mac.** Below the basics, Shelfie lists every command it finds on your Mac,
+  read live from the folders your shell looks in, and grouped by where it came from: macOS, Homebrew or
+  somewhere else. Click one and Shelfie reads its manual page for you: **How to use it** and **What it does**,
+  in plain text. Commands without a manual are mostly helpers macOS runs by itself, so they're hidden
+  unless you switch them on. Install something new and it shows up the next time you open Shelfie.
 
 ## Found in Shell
 

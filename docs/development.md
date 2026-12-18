@@ -32,6 +32,7 @@ just without those actions. Both use the same files in `Sources/Shelfie`.
 | `LibraryViews.swift` | The Ideas, Terminal Basics and Found in Shell tabs |
 | `Catalog.swift` | All ideas and basics, easy to add more |
 | `ShellScanner.swift` | Finds aliases and functions in shell files |
+| `InstalledCommands.swift` | Lists every command on the Mac, with descriptions from the manual pages |
 | `ShellIntegration.swift` | Connects and disconnects zsh, bash and fish |
 | `SettingsView.swift` | Settings window |
 | `Runner.swift` | Runs shortcuts in Terminal or iTerm |

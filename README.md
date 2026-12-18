@@ -23,7 +23,7 @@ The app has four tabs:
 
 * **My Shortcuts** for the ones you made
 * **Ideas** with over 80 ready made shortcuts you can add with one click, plus your own folders
-* **Terminal Basics**, a cheat sheet for everyday commands like `ls` and `cd`, Mac only commands and keyboard tricks
+* **Terminal Basics**, a cheat sheet for everyday commands like `ls` and `cd`, keyboard tricks, and every command installed on your Mac
 * **Found in Shell**, which finds the aliases you already have so you can bring them in
 
 Your shortcuts also show up in Apple's **Shortcuts** app, Spotlight and Siri. Run them without a terminal,
