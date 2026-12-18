@@ -171,6 +171,9 @@ struct ShortcutEditor: View {
                 Button("Choose…") { chooseFolder() }
             }
         }
+        Picker("When you type it", selection: shortcut.folderAction) {
+            ForEach(FolderAction.allCases) { Text($0.title).tag($0) }
+        }
         if !s.folderPath.isEmpty {
             let expanded = (s.folderPath as NSString).expandingTildeInPath
             var isDir: ObjCBool = false
@@ -201,7 +204,11 @@ struct ShortcutEditor: View {
     private func runHelp(_ s: Shortcut) -> String {
         switch s.kind {
         case .openApp: "Open \(s.appName.isEmpty ? "the app" : s.appName)"
-        case .goToFolder: "Open this folder in \(TerminalApp.current.title)"
+        case .goToFolder: switch s.folderAction {
+            case .terminal: "Open this folder in \(TerminalApp.current.title)"
+            case .finder: "Open this folder in Finder"
+            case .both: "Open this folder in \(TerminalApp.current.title) and Finder"
+            }
         case .command: "Run in a new \(TerminalApp.current.title) window"
         }
     }

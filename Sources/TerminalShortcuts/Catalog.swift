@@ -122,13 +122,17 @@ enum Catalog {
     }
 
     struct Basic: Identifiable, Hashable {
-        enum Kind: String { case command = "Built in commands", key = "Keyboard tricks" }
+        enum Kind: String {
+            case unix = "Everyday commands"
+            case command = "Mac only commands"
+            case key = "Keyboard tricks"
+        }
         let id: String
         let kind: Kind
         let title: String
         let summary: String
         let examples: [Example]
-        var manPage: String? { kind == .command ? title : nil }
+        var manPage: String? { kind == .key ? nil : title.components(separatedBy: " ").first }
     }
 
     private static func cmd(_ title: String, _ summary: String, _ examples: [(String, String)]) -> Basic {
@@ -141,7 +145,123 @@ enum Catalog {
               examples: examples.map { Example(code: $0.0, meaning: $0.1) })
     }
 
+    private static func unix(_ title: String, _ summary: String, _ examples: [(String, String)]) -> Basic {
+        Basic(id: "unix.\(title)", kind: .unix, title: title, summary: summary,
+              examples: examples.map { Example(code: $0.0, meaning: $0.1) })
+    }
+
     static let basics: [Basic] = [
+        // Everyday commands: work in every terminal on Mac and Linux
+        unix("ls", "List what's in a folder.", [
+            ("ls", "files and folders here"),
+            ("ls -la", "everything with details, hidden files too (-l details, -a all)"),
+            ("ls -lh", "details with readable sizes like 4K or 2M"),
+            ("ls -lt", "newest first"),
+        ]),
+        unix("cd", "Change the folder you're in.", [
+            ("cd Projects", "go into a folder"),
+            ("cd ..", "go up one folder"),
+            ("cd ~", "go to your home folder"),
+            ("cd -", "go back to where you were before"),
+        ]),
+        unix("pwd", "Show the full path of the folder you're in.", [
+            ("pwd", "print the current folder"),
+        ]),
+        unix("mkdir", "Create folders.", [
+            ("mkdir photos", "create a folder"),
+            ("mkdir -p a/b/c", "create nested folders at once"),
+        ]),
+        unix("touch", "Create an empty file, or update its date.", [
+            ("touch notes.txt", "create a file"),
+        ]),
+        unix("cp", "Copy files and folders.", [
+            ("cp a.txt b.txt", "copy a file"),
+            ("cp -R folder backup", "copy a whole folder"),
+        ]),
+        unix("mv", "Move or rename.", [
+            ("mv old.txt new.txt", "rename a file"),
+            ("mv file.txt ~/Desktop", "move it somewhere else"),
+        ]),
+        unix("rm", "Delete files. Careful: there's no Trash, it's gone right away.", [
+            ("rm file.txt", "delete a file"),
+            ("rm -r folder", "delete a folder and everything in it"),
+            ("rm -i *.log", "ask before deleting each file"),
+        ]),
+        unix("cat", "Print a file.", [
+            ("cat notes.txt", "show the whole file"),
+            ("cat a.txt b.txt > both.txt", "join files together"),
+        ]),
+        unix("less", "Read long files page by page. Press q to quit, / to search.", [
+            ("less big.log", "scroll through a file"),
+        ]),
+        unix("head", "Show the start of a file.", [
+            ("head -n 20 file.txt", "first 20 lines"),
+        ]),
+        unix("tail", "Show the end of a file, or follow it live.", [
+            ("tail -n 50 app.log", "last 50 lines"),
+            ("tail -f app.log", "watch new lines appear (Ctrl+C to stop)"),
+        ]),
+        unix("grep", "Search for text inside files.", [
+            ("grep \"error\" app.log", "lines containing error"),
+            ("grep -ri \"todo\" .", "search all files here, ignoring case"),
+            ("history | grep ssh", "filter the output of another command"),
+        ]),
+        unix("find", "Find files by name, size or date.", [
+            ("find . -name \"*.pdf\"", "all PDFs in this folder and below"),
+            ("find . -size +100M", "files bigger than 100 MB"),
+        ]),
+        unix("echo", "Print text, or write it into a file.", [
+            ("echo \"hello\"", "print text"),
+            ("echo \"note\" >> notes.txt", "add a line to a file"),
+            ("echo $PATH", "show a variable"),
+        ]),
+        unix("wc", "Count lines, words and characters.", [
+            ("wc -l file.txt", "number of lines"),
+        ]),
+        unix("chmod", "Change who may read, write or run a file.", [
+            ("chmod +x script.sh", "make a script runnable"),
+        ]),
+        unix("ln", "Create links to files or folders.", [
+            ("ln -s ~/Projects/app ~/Desktop/app", "a shortcut to a folder"),
+        ]),
+        unix("ps", "Show running programs.", [
+            ("ps aux | grep node", "find a running program"),
+        ]),
+        unix("kill", "Stop a program by its number (PID).", [
+            ("kill 1234", "ask it to stop"),
+            ("kill -9 1234", "force it to stop"),
+        ]),
+        unix("top", "Live list of what's using your CPU and memory. Press q to quit.", [
+            ("top -o cpu", "sorted by CPU usage"),
+        ]),
+        unix("df", "Show free disk space.", [
+            ("df -h", "readable sizes"),
+        ]),
+        unix("tar", "Pack and unpack archives.", [
+            ("tar -czf backup.tar.gz folder", "pack a folder"),
+            ("tar -xzf backup.tar.gz", "unpack it"),
+        ]),
+        unix("curl", "Download things or talk to websites and APIs.", [
+            ("curl -O https://example.com/file.zip", "download a file"),
+            ("curl -I https://apple.com", "only show the headers"),
+        ]),
+        unix("ssh", "Log in to another computer.", [
+            ("ssh user@server.com", "connect to a server"),
+        ]),
+        unix("which", "Find out where a command lives.", [
+            ("which python3", "path of the command"),
+        ]),
+        unix("sudo", "Run a command as admin. Asks for your password.", [
+            ("sudo !!", "run the last command again as admin"),
+        ]),
+        unix("man", "Read the manual of any command. Press q to quit.", [
+            ("man ls", "everything ls can do"),
+        ]),
+        unix("nano", "A simple text editor inside the terminal. Ctrl+O saves, Ctrl+X quits.", [
+            ("nano ~/.zshrc", "edit a file"),
+        ]),
+
+        // Mac only commands
         cmd("open", "Open files, folders, links and apps like a double click.", [
             ("open .", "open the current folder in Finder"),
             ("open file.pdf", "open a file with its default app"),

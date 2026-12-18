@@ -30,13 +30,15 @@ Over 30 shortcuts people use all the time, sorted by topic:
 
 Click **Add** and it's yours. After that you can rename or change it however you like.
 
-## macOS Basics
+## Terminal Basics
 
-A cheat sheet for things that already work on every Mac, no setup needed:
+A cheat sheet for things that already work, no setup needed:
 
-* **Built in commands** like `open`, `pbcopy`, `caffeinate`, `say`, `mdfind` and `networkQuality`,
-  with examples you can copy. **Open Manual** shows the full manual page in Terminal.
-  The **+** next to an example turns it into one of your own shortcuts.
+* **Everyday commands** every terminal knows, on Mac and Linux: `ls -la`, `cd ..`, `mkdir`, `cp`, `mv`,
+  `rm`, `grep`, `find`, `tail -f`, `chmod`, `ps`, `kill`, `tar`, `curl`, `ssh` and more
+* **Mac only commands** like `open`, `pbcopy`, `caffeinate`, `say`, `mdfind` and `networkQuality`,
+* Every command comes with examples you can copy. **Open Manual** shows its full manual page
+  (the same as typing `man ls`). The **+** next to an example turns it into one of your own shortcuts.
 * **Keyboard tricks** like Ctrl+R to search old commands, Ctrl+A and Ctrl+E to jump around the line,
   or `!!` to repeat the last command.
 
@@ -57,7 +59,7 @@ Click one to run it:
 | Kind | What happens |
 |---|---|
 | Open in App | the app opens |
-| Go to Folder | a new terminal window opens in that folder |
+| Go to Folder | the folder opens in a new terminal window, in Finder, or both |
 | Run Command | a new terminal window opens and runs it |
 
 The first time, macOS asks if Terminal Shortcuts may control your terminal app. Say OK.

@@ -9,7 +9,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .mine: "My Shortcuts"
         case .ideas: "Ideas"
-        case .basics: "macOS Basics"
+        case .basics: "Terminal Basics"
         case .found: "Found in Shell"
         }
     }
@@ -27,7 +27,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .mine: "Shortcuts you made"
         case .ideas: "Ready to add with one click"
-        case .basics: "Commands and keys every Mac has"
+        case .basics: "Commands and keys that already work"
         case .found: "Aliases already in your shell files"
         }
     }

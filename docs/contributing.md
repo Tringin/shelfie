@@ -22,7 +22,7 @@ No Xcode project needed, the Command Line Tools are enough.
 | `ShortcutStore.swift` | Saving, loading and the `.zshrc` setup |
 | `ShellGenerator.swift` | Checks names and turns shortcuts into shell code |
 | `Shortcut.swift` | The shortcut model |
-| `LibraryViews.swift` | The Ideas, macOS Basics and Found in Shell tabs |
+| `LibraryViews.swift` | The Ideas, Terminal Basics and Found in Shell tabs |
 | `Catalog.swift` | All ideas and basics, easy to add more |
 | `ShellScanner.swift` | Finds aliases and functions in shell files |
 | `ShellIntegration.swift` | Connects and disconnects zsh, bash and fish |

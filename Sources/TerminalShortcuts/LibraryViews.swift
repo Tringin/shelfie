@@ -133,14 +133,14 @@ struct BasicsList: View {
 
     var body: some View {
         List(selection: $selection) {
-            ForEach([Catalog.Basic.Kind.command, .key], id: \.self) { kind in
+            ForEach([Catalog.Basic.Kind.unix, .command, .key], id: \.self) { kind in
                 let list = items(kind)
                 if !list.isEmpty {
                     Section(kind.rawValue) {
                         ForEach(list) { item in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.title)
-                                    .font(.system(.body, design: kind == .command ? .monospaced : .default).weight(.medium))
+                                    .font(.system(.body, design: kind == .key ? .default : .monospaced).weight(.medium))
                                 Text(item.summary)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
@@ -164,12 +164,12 @@ struct BasicDetail: View {
         Form {
             Section {
                 HStack(spacing: 14) {
-                    SymbolTile(symbol: item.kind == .command ? "terminal" : "keyboard",
-                               color: item.kind == .command ? .indigo : .teal, size: 52)
+                    SymbolTile(symbol: item.kind == .key ? "keyboard" : (item.kind == .unix ? "chevron.left.forwardslash.chevron.right" : "apple.logo"),
+                               color: item.kind == .key ? .teal : (item.kind == .unix ? .indigo : .pink), size: 52)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.title)
                             .font(.system(size: 22, weight: .semibold,
-                                          design: item.kind == .command ? .monospaced : .default))
+                                          design: item.kind == .key ? .default : .monospaced))
                         Text(item.summary)
                             .foregroundStyle(.secondary)
                     }
@@ -190,7 +190,7 @@ struct BasicDetail: View {
                                 .foregroundStyle(.secondary)
                             HStack(alignment: .top) {
                                 CodeBlock(code: example.code)
-                                if item.kind == .command {
+                                if item.kind != .key {
                                     Button {
                                         makeShortcut(from: example)
                                     } label: {

@@ -24,6 +24,21 @@ enum ShortcutKind: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// What a "Go to Folder" shortcut does when you type it.
+enum FolderAction: String, Codable, CaseIterable, Identifiable {
+    case terminal, finder, both
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .terminal: "Go there in the terminal"
+        case .finder: "Open in Finder"
+        case .both: "Both"
+        }
+    }
+}
+
 struct Shortcut: Identifiable, Codable, Hashable {
     var id = UUID()
     var name: String
@@ -37,9 +52,12 @@ struct Shortcut: Identifiable, Codable, Hashable {
     var defaultToCurrentFolder: Bool = true
     /// Optional group (like a folder) to keep your own shortcuts organised. Empty means no group.
     var group: String = ""
+    /// For `.goToFolder`: cd into it, open it in Finder, or both.
+    var folderAction: FolderAction = .terminal
 
     init(id: UUID = UUID(), name: String, kind: ShortcutKind, appPath: String = "", folderPath: String = "",
-         command: String = "", note: String = "", isEnabled: Bool = true, defaultToCurrentFolder: Bool = true, group: String = "") {
+         command: String = "", note: String = "", isEnabled: Bool = true, defaultToCurrentFolder: Bool = true, group: String = "",
+         folderAction: FolderAction = .terminal) {
         self.id = id
         self.name = name
         self.kind = kind
@@ -50,6 +68,7 @@ struct Shortcut: Identifiable, Codable, Hashable {
         self.isEnabled = isEnabled
         self.defaultToCurrentFolder = defaultToCurrentFolder
         self.group = group
+        self.folderAction = folderAction
     }
 
     /// Lenient decoding so hand written or older export files still load.
@@ -65,12 +84,14 @@ struct Shortcut: Identifiable, Codable, Hashable {
         isEnabled = (try? c.decode(Bool.self, forKey: .isEnabled)) ?? true
         defaultToCurrentFolder = (try? c.decode(Bool.self, forKey: .defaultToCurrentFolder)) ?? true
         group = (try? c.decode(String.self, forKey: .group)) ?? ""
+        folderAction = (try? c.decode(FolderAction.self, forKey: .folderAction)) ?? .terminal
     }
 
     /// True when both shortcuts would generate the same code.
     func sameAction(as other: Shortcut) -> Bool {
         kind == other.kind && appPath == other.appPath && folderPath == other.folderPath
             && command == other.command && defaultToCurrentFolder == other.defaultToCurrentFolder
+            && folderAction == other.folderAction
     }
 
     var appName: String {

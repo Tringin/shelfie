@@ -23,6 +23,14 @@ projects    # same as cd ~/Projects
 downloads   # same as cd ~/Downloads
 ```
 
+Choose what happens when you type it:
+
+| Option | What happens |
+|---|---|
+| Go there in the terminal | you're now in that folder |
+| Open in Finder | a Finder window opens with that folder |
+| Both | you're in the folder and Finder shows it too |
+
 ## Run Command
 
 Anything you would type in the terminal, even several lines.

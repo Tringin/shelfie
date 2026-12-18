@@ -21,7 +21,7 @@ The app has four tabs:
 
 * **My Shortcuts** for the ones you made
 * **Ideas** with over 30 ready made shortcuts you can add with one click
-* **macOS Basics**, a cheat sheet of built in commands and keyboard tricks
+* **Terminal Basics**, a cheat sheet for everyday commands like `ls` and `cd`, Mac only commands and keyboard tricks
 * **Found in Shell**, which finds the aliases you already have so you can bring them in
 
 Sort your shortcuts into groups, run them right from the menu bar, use them in zsh, bash and fish, and export them to another Mac.

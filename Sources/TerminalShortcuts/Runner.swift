@@ -72,8 +72,14 @@ enum Runner {
             guard FileManager.default.fileExists(atPath: path), let app = TerminalApp.current.url else {
                 return fail("The folder for “\(shortcut.name)” doesn't exist.", store)
             }
-            NSWorkspace.shared.open([URL(fileURLWithPath: path)], withApplicationAt: app,
-                                    configuration: NSWorkspace.OpenConfiguration())
+            let folder = URL(fileURLWithPath: path)
+            if shortcut.folderAction != .finder {
+                NSWorkspace.shared.open([folder], withApplicationAt: app,
+                                        configuration: NSWorkspace.OpenConfiguration())
+            }
+            if shortcut.folderAction != .terminal {
+                NSWorkspace.shared.open(folder)
+            }
 
         case .command:
             // If a shell is connected, type the shortcut's name so it runs exactly like you'd type it.

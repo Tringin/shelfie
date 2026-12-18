@@ -93,7 +93,11 @@ enum ShellGenerator {
                 lines.append("  open -a \(app) \"$@\"")
             }
         case .goToFolder:
-            lines.append("  cd \(quote(s.folderPath)) || return")
+            switch s.folderAction {
+            case .terminal: lines.append("  cd \(quote(s.folderPath)) || return")
+            case .finder: lines.append("  open \(quote(s.folderPath))")
+            case .both: lines += ["  cd \(quote(s.folderPath)) || return", "  open ."]
+            }
         case .command:
             lines += s.command
                 .split(separator: "\n", omittingEmptySubsequences: false)
@@ -171,7 +175,11 @@ enum ShellGenerator {
                 lines.append("    open -a \(app) $argv")
             }
         case .goToFolder:
-            lines.append("    cd \(fishQuote(s.folderPath))")
+            switch s.folderAction {
+            case .terminal: lines.append("    cd \(fishQuote(s.folderPath))")
+            case .finder: lines.append("    open \(fishQuote(s.folderPath))")
+            case .both: lines += ["    cd \(fishQuote(s.folderPath)); or return", "    open ."]
+            }
         case .command:
             // Commands are written in zsh syntax, so fish hands them to zsh.
             lines.append("    /bin/zsh -c \(fishQuote(s.command)) \(s.name) $argv")
