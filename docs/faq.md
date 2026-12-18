@@ -39,15 +39,3 @@ Shortcuts you already have there are skipped.
 2. Delete the app
 3. Delete `~/.shelfie.sh`
 4. Delete `~/Library/Application Support/Shelfie`
-
-### Are there similar apps?
-
-Yes, worth a look:
-
-* [AliasGUI](https://github.com/Gary-zy/AliasGUI)
-* [aliaser](https://github.com/zerdicorp/aliaser)
-* [Aliasly](https://github.com/khotcholava/aliasly)
-* [am](https://github.com/navio/am) for the command line
-
-This one focuses on opening folders in your apps, ready made ideas, staying small and native,
-and keeping your dotfiles clean.

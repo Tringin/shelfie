@@ -6,31 +6,59 @@
 <title>{% if page.title and page.title != site.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
 <meta name="description" content="{{ site.description }}">
 <link rel="icon" href="{{ '/assets/favicon.png' | relative_url }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
 </head>
 <body>
-<header class="nav">
-  <a class="brand" href="{{ '/' | relative_url }}"><img src="{{ '/assets/favicon.png' | relative_url }}" alt=""> Shelfie</a>
-  <nav>
-    <a href="{{ '/overview.html' | relative_url }}">Docs</a>
-    <a href="https://github.com/zeaiso/shelfie/releases/latest">Download</a>
-    <a href="https://github.com/zeaiso/shelfie">GitHub</a>
+<div class="bar" data-bar>
+  <nav class="nav" aria-label="Main">
+    <a class="wordmark" href="{{ '/' | relative_url }}">SHELFIE</a>
+    <div class="nav-links">
+      <a href="{{ '/#story' | relative_url }}">Story</a>
+      <a href="{{ '/#inside' | relative_url }}">Inside</a>
+      <a href="{{ '/#try' | relative_url }}">Try it</a>
+      <a href="{{ '/overview/' | relative_url }}" class="active">Docs</a>
+    </div>
+    <a class="btn pill-light nav-dl" href="https://github.com/zeaiso/shelfie/releases/latest">DOWNLOAD</a>
+    <button class="menu-btn" type="button" data-menu aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><i></i><i></i></button>
   </nav>
+  <div class="mobile-menu" id="mobile-menu">
+    <a href="{{ '/#story' | relative_url }}">Story</a>
+    <a href="{{ '/#inside' | relative_url }}">Inside</a>
+    <a href="{{ '/#try' | relative_url }}">Try it</a>
+    <a href="{{ '/overview/' | relative_url }}">Docs</a>
+    <a class="btn pill-light" href="https://github.com/zeaiso/shelfie/releases/latest">DOWNLOAD FOR MAC</a>
+  </div>
+</div>
+<header class="doc-top">
+  <div class="wrap"><h2 class="page-title"><small>DOCS</small>{{ page.title | upcase }}</h2></div>
 </header>
 <main class="doc">
-  <nav class="doc-nav">
-    <a href="{{ '/getting-started.html' | relative_url }}">Getting started</a>
-    <a href="{{ '/the-app.html' | relative_url }}">The app</a>
-    <a href="{{ '/shortcuts-app.html' | relative_url }}">Shortcuts &amp; AI</a>
-    <a href="{{ '/shortcut-types.html' | relative_url }}">Shortcut types</a>
-    <a href="{{ '/how-it-works.html' | relative_url }}">How it works</a>
-    <a href="{{ '/faq.html' | relative_url }}">FAQ</a>
-    <a href="{{ '/development.html' | relative_url }}">Contributing</a>
-  </nav>
-  {{ content }}
+  <aside class="doc-side">
+    <nav class="doc-nav" aria-label="Docs">
+      <p class="doc-nav-title">Docs</p>
+      {% assign pages_nav = "getting-started|Getting started,the-app|The app,shortcuts-app|Shortcuts and AI,shortcut-types|Shortcut types,how-it-works|How it works,faq|FAQ,development|Contributing" | split: "," %}
+      {% for item in pages_nav %}{% assign parts = item | split: "|" %}{% assign target = '/' | append: parts[0] | append: '/' %}<a href="{{ target | relative_url }}"{% if page.url == target %} aria-current="page"{% endif %}>{{ parts[1] }}</a>
+      {% endfor %}
+    </nav>
+  </aside>
+  <article class="doc-body">
+    {{ content }}
+  </article>
 </main>
-<footer>
-  <p>Shelfie is free and open source under the <a href="https://github.com/zeaiso/shelfie/blob/main/LICENSE">MIT license</a>.</p>
+<footer class="footer wrap">
+  <a class="wordmark dark" href="{{ '/' | relative_url }}">SHELFIE</a>
+  <nav>
+    <a href="{{ '/getting-started/' | relative_url }}">Getting started</a>
+    <a href="{{ '/the-app/' | relative_url }}">The app</a>
+    <a href="{{ '/faq/' | relative_url }}">FAQ</a>
+    <a href="{{ '/development/' | relative_url }}">Contributing</a>
+    <a href="https://github.com/zeaiso/shelfie">GitHub</a>
+  </nav>
+  <p>MIT license · by <a href="https://github.com/zeaiso">zeaiso</a></p>
 </footer>
+<script src="{{ '/assets/site.js' | relative_url }}"></script>
 </body>
 </html>

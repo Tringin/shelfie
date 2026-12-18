@@ -1,5 +1,7 @@
 title: Shelfie
 description: Your terminal shortcuts, on a shelf. A small free Mac app.
+# Clean addresses: /faq/ instead of /faq.html
+permalink: pretty
 # Every Markdown page in docs/ uses the layout in _layouts/default.html
 defaults:
   - scope:

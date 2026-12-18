@@ -12,7 +12,7 @@
 
 </div>
 
-<!-- ![Screenshot](docs/screenshot.png) -->
+![Shelfie, showing a list of shortcuts and the code it creates](docs/assets/screens/my-shortcuts.png)
 
 I kept writing little shortcuts for my terminal. Open this folder in my editor, jump to that project,
 run my usual git routine. A few months later I never remembered what I had made or how.

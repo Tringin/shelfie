@@ -4,220 +4,246 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shelfie · Your terminal shortcuts, on a shelf</title>
-<meta name="description" content="A small free Mac app for the terminal shortcuts you make yourself. See them all, change them anytime, run them from the menu bar, Spotlight or Shortcuts.">
+<meta name="description" content="A small free Mac app for the terminal shortcuts you make yourself. See them all, change them anytime, and never forget how you set one up.">
 <meta property="og:title" content="Shelfie">
 <meta property="og:description" content="Your terminal shortcuts, on a shelf. A small free Mac app.">
 <meta property="og:image" content="assets/icon.png">
 <link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 
-<header class="nav">
-  <a class="brand" href="./"><img src="assets/favicon.png" alt=""> Shelfie</a>
-  <nav>
-    <a href="#features">Features</a>
-    <a href="#shortcuts">Shortcuts &amp; AI</a>
-    <a href="overview.html">Docs</a>
-    <a href="https://github.com/zeaiso/shelfie">GitHub</a>
+<div class="bar" data-bar>
+  <nav class="nav" aria-label="Main">
+    <a class="wordmark" href="./">SHELFIE</a>
+    <div class="nav-links">
+      <a href="#story">Story</a>
+      <a href="#inside">Inside</a>
+      <a href="#try">Try it</a>
+      <a href="overview/">Docs</a>
+    </div>
+    <a class="btn pill-light nav-dl" href="https://github.com/zeaiso/shelfie/releases/latest">DOWNLOAD</a>
+    <button class="menu-btn" type="button" data-menu aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><i></i><i></i></button>
   </nav>
+  <div class="mobile-menu" id="mobile-menu">
+    <a href="#story">Story</a>
+    <a href="#inside">Inside</a>
+    <a href="#try">Try it</a>
+    <a href="overview/">Docs</a>
+    <a class="btn pill-light" href="https://github.com/zeaiso/shelfie/releases/latest">DOWNLOAD FOR MAC</a>
+  </div>
+</div>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="ghosts" aria-hidden="true"><span>SHELF</span><span>CTRL</span></div>
+
+  <div class="stage">
+    <h1 class="sr-only">Shelfie, your terminal shortcuts on a shelf</h1>
+    <span class="giant b-left" aria-hidden="true">TYPE</span>
+    <span class="giant b-right" aria-hidden="true">LESS</span>
+
+    <figure class="mac">
+      <img src="assets/screens/my-shortcuts.png" width="897" height="610" alt="Shelfie showing a list of shortcuts, with the projects shortcut open">
+    </figure>
+
+    <div class="callout c-left">
+      <strong>Make a shortcut</strong>
+      <span>in one click</span>
+      <i class="line"></i><i class="dot"></i>
+    </div>
+    <div class="callout c-right">
+      <strong>Type its name</strong>
+      <span>Shelfie does the rest</span>
+      <i class="line"></i><i class="dot"></i>
+    </div>
+  </div>
+
+  <div class="sheet">
+    <div class="sheet-left">
+      <div class="sticky" aria-hidden="true">
+        <i class="tape"></i>
+        <p>projects<br>gac<br>killport 3000<br><s>how did I set<br>this up again??</s></p>
+      </div>
+      <a class="red-link" href="#story">READ THE STORY</a>
+    </div>
+    <div class="sheet-mid">
+      <a class="btn pill-dark" href="https://github.com/zeaiso/shelfie/releases/latest">DOWNLOAD FOR MAC</a>
+      <p>A little home for the commands you make yourself, so you never forget how you set one up.</p>
+    </div>
+    <div class="stat">
+      <strong>80+</strong>
+      <span>ready made shortcuts</span>
+      <div class="chips"><b>mkcd</b><b>note</b><b>myip</b></div>
+    </div>
+  </div>
 </header>
+
+<!-- MARQUEE -->
+<div class="marquee" aria-hidden="true">
+  <div class="track">
+    <span>projects</span><span>gac "fix"</span><span>killport 3000</span><span>note buy coffee</span><span>myip</span><span>update</span><span>mkcd demo</span><span>gs</span><span>timer 25</span><span>serve</span>
+    <span>projects</span><span>gac "fix"</span><span>killport 3000</span><span>note buy coffee</span><span>myip</span><span>update</span><span>mkcd demo</span><span>gs</span><span>timer 25</span><span>serve</span>
+  </div>
+</div>
 
 <main>
 
-<section class="hero">
-  <img class="hero-icon" src="assets/icon.png" alt="Shelfie app icon" width="112" height="112">
-  <h1>Your terminal shortcuts,<br><span class="accent">on a shelf.</span></h1>
-  <p class="lead">
-    Make little commands like <code>projects</code>, <code>update</code> or <code>killport 3000</code>
-    in a clean Mac app. See all of them at a glance, change them anytime,
-    and never wonder again how you set one up.
-  </p>
-  <div class="cta">
-    <a class="button primary" href="https://github.com/zeaiso/shelfie/releases/latest">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Download for Mac
-    </a>
-    <a class="button" href="https://github.com/zeaiso/shelfie">View on GitHub</a>
+<!-- STORY -->
+<section class="story wrap" id="story">
+  <div class="story-text">
+    <p class="eyebrow">WHY IT EXISTS</p>
+    <h2>I kept making shortcuts<br><em>and forgetting them.</em></h2>
+    <p>I set up shortcuts on my work Mac, then again on my own computer, and kept losing track of which one
+      had what and how I built it. I even got mad at myself, thinking I was just getting forgetful.
+      It wasn't me. My shortcuts simply had no home. So I built them one, where all of them sit on a shelf in plain sight.</p>
+    <div class="story-buttons">
+      <a class="btn pill-dark small" href="https://github.com/zeaiso/shelfie/releases/latest">Get Shelfie</a>
+      <a class="btn soft small" href="getting-started/">Read the docs</a>
+    </div>
+    <p class="hand note-a">free &amp; open source ♡</p>
   </div>
-  <p class="fine">Free and open source · macOS 14 or newer · Signed and notarized by Apple</p>
+
+  <div class="story-stack" aria-hidden="true">
+    <span class="bubble b1">@projects</span>
+    <span class="bubble b2">@killport</span>
+    <div class="card k1">
+      <p class="k-title">~/.zshrc</p>
+      <pre>alias gs='git status -sb'
+alias ..='cd ..'
+# what is this?
+function kp() { lsof -ti … }
+export PATH=…
+alias p='cd ~/Pr…'
+# TODO clean up</pre>
+    </div>
+    <div class="card k2">
+      <p class="hand big-hand">where did I<br>put that alias?</p>
+    </div>
+    <div class="card k3">
+      <p class="k-title light">Shelfie</p>
+      <p class="k-row"><b>projects</b>Jump into my projects</p>
+      <p class="k-row on"><b>gac</b>Add and commit</p>
+      <p class="k-row"><b>killport</b>Free a port</p>
+      <p class="k-row"><b>note</b>Jot something down</p>
+    </div>
+  </div>
 </section>
 
-<!-- App and terminal mockups -->
-<section class="showcase" aria-label="What Shelfie looks like">
-  <div class="window app">
-    <div class="titlebar"><span></span><span></span><span></span><b>Shelfie</b></div>
-    <div class="app-body">
-      <aside class="sidebar">
-        <div class="side-item active"><i>★</i> My Shortcuts</div>
-        <div class="side-item"><i>💡</i> Ideas</div>
-        <div class="side-item"><i>📖</i> Terminal Basics</div>
-        <div class="side-item"><i>🔍</i> Found in Shell</div>
-        <div class="side-status"><span class="dot"></span> Active in zsh</div>
-      </aside>
-      <div class="list">
-        <div class="group">Folders</div>
-        <div class="row selected"><b>projects</b><small>~/Projects</small></div>
-        <div class="row"><b>downloads</b><small>~/Downloads</small></div>
-        <div class="group">Git</div>
-        <div class="row"><b>gs</b><small>Short git status</small></div>
-        <div class="row"><b>gac</b><small>Add everything and commit</small></div>
-        <div class="group">Network</div>
-        <div class="row"><b>killport</b><small>Stop whatever blocks a port</small></div>
-        <div class="row"><b>myip</b><small>Your public IP</small></div>
+<!-- TOUR -->
+<section class="tour" id="inside">
+  <div class="wrap">
+    <div class="tour-head">
+      <p class="eyebrow">A LOOK INSIDE</p>
+      <h2>The real app. <em>No dotfile digging.</em></h2>
+    </div>
+    <div class="tour-grid" data-tour>
+      <div class="tour-tabs" role="tablist" aria-label="Screens">
+        <button role="tab" aria-selected="true" data-shot="0"><b>My Shortcuts</b><small>Everything you made, grouped and searchable, with the code it creates.</small></button>
+        <button role="tab" aria-selected="false" data-shot="1"><b>New Shortcut</b><small>Pick what it should do: open an app, go to a folder or run a command.</small></button>
+        <button role="tab" aria-selected="false" data-shot="2"><b>Ideas</b><small>Over 80 ready made shortcuts. One click and they are yours.</small></button>
+        <button role="tab" aria-selected="false" data-shot="3"><b>Terminal Basics</b><small>The everyday commands and keyboard tricks, explained.</small></button>
+        <button role="tab" aria-selected="false" data-shot="4"><b>Found in Shell</b><small>The aliases already in your shell files, ready to import.</small></button>
+        <button role="tab" aria-selected="false" data-shot="5"><b>The script</b><small>See exactly what Shelfie writes for zsh, bash and fish.</small></button>
       </div>
-      <div class="editor">
-        <div class="field big">projects</div>
-        <div class="label">Go to Folder</div>
-        <div class="field">~/Projects</div>
-        <div class="label">When you type it</div>
-        <div class="segmented"><span class="on">Terminal</span><span>Finder</span><span>Both</span></div>
-        <div class="label">Generated code</div>
-        <pre class="code">projects() {
-  cd "$HOME/Projects" || return
-}</pre>
+      <div class="tour-stage">
+        <img class="on" src="assets/screens/my-shortcuts.png" width="897" height="610" alt="My Shortcuts: a grouped list with the projects shortcut open">
+        <img src="assets/screens/new-shortcut.png" width="904" height="614" alt="New Shortcut: choose Open in App, Go to Folder or Run Command" loading="lazy">
+        <img src="assets/screens/ideas.png" width="906" height="619" alt="Ideas: ready made shortcuts sorted by topic" loading="lazy">
+        <img src="assets/screens/terminal-basics.png" width="905" height="624" alt="Terminal Basics: everyday commands like ls, cd and mkdir" loading="lazy">
+        <img src="assets/screens/found-in-shell.png" width="905" height="618" alt="Found in Shell: aliases found in .zshrc" loading="lazy">
+        <img src="assets/screens/generated-script.png" width="903" height="619" alt="The generated script for zsh and bash" loading="lazy">
       </div>
     </div>
   </div>
-
-  <div class="window terminal">
-    <div class="titlebar"><span></span><span></span><span></span><b>zsh</b></div>
-    <pre class="term" id="term" aria-label="Terminal example"><span class="p">~ %</span> projects
-<span class="p">~/Projects %</span> gs
-## main
- M index.html
-<span class="p">~/Projects %</span> killport 3000
-<span class="p">~/Projects %</span> note call the dentist
-Saved
-<span class="p">~/Projects %</span> <span class="cursor">▍</span></pre>
-  </div>
 </section>
 
-<section class="story">
-  <h2>Why I made it</h2>
-  <p>
-    I kept writing little shortcuts for my terminal. Jump to that project, update everything,
-    run my usual git routine. A few months later I never remembered what I had made, or how.
-  </p>
-  <p>
-    So now they all live in one app where I can see them, change them and turn them on or off.
-    Shelfie writes the shell code for you, checks it, and adds just one line to your
-    <code>.zshrc</code>.
-  </p>
-</section>
-
-<section id="features" class="features">
-  <h2>Everything your shortcuts need</h2>
-  <div class="grid">
-    <article>
-      <h3>Three kinds of shortcut</h3>
-      <p><b>Open in App</b> opens the folder you're in with any app.
-         <b>Go to Folder</b> jumps somewhere, in the terminal or Finder.
-         <b>Run Command</b> runs anything, with arguments.</p>
-    </article>
-    <article>
-      <h3>Over 80 ideas</h3>
-      <p>Ready made shortcuts from popular dotfiles: <code>mkcd</code>, <code>extract</code>,
-         <code>killport</code>, <code>gac</code>, <code>note</code>, <code>timer</code>.
-         Plus one for every folder you actually have. One click to add.</p>
-    </article>
-    <article>
-      <h3>Terminal Basics</h3>
-      <p>A cheat sheet for <code>ls -la</code>, <code>cd ..</code>, <code>grep</code> and friends,
-         Mac only commands like <code>pbcopy</code> and <code>caffeinate</code>, and keyboard tricks.</p>
-    </article>
-    <article>
-      <h3>Bring your aliases</h3>
-      <p>Already have aliases in your <code>.zshrc</code>? Shelfie finds them and imports them,
-         without touching your files.</p>
-    </article>
-    <article>
-      <h3>Groups and menu bar</h3>
-      <p>Sort shortcuts into groups and run any of them straight from the menu bar,
-         in Terminal or iTerm.</p>
-    </article>
-    <article>
-      <h3>Safe by design</h3>
-      <p>Checks names and syntax as you type, warns before you replace a real command,
-         and backs up your config before changing it.</p>
-    </article>
-    <article>
-      <h3>zsh, bash and fish</h3>
-      <p>Connect one or all of them. Disconnecting removes exactly the line Shelfie added.</p>
-    </article>
-    <article>
-      <h3>Take them along</h3>
-      <p>Export your shortcuts to a file and import them on your next Mac.</p>
-    </article>
-  </div>
-</section>
-
-<section id="shortcuts" class="ai">
-  <div class="ai-text">
-    <h2>Works with Shortcuts, Spotlight and Apple Intelligence</h2>
-    <p>
-      Every shortcut you make shows up in Apple's Shortcuts app. Run it from Spotlight,
-      give it a hotkey, or pass what it prints to Apple Intelligence and get the answer in plain words.
-    </p>
-    <a class="link" href="shortcuts-app.html">See ideas for workflows →</a>
-  </div>
-  <div class="flow" aria-label="Example Shortcuts workflow">
-    <div class="step"><span class="badge">Shelfie</span>Get Output of <b>ports</b></div>
-    <div class="arrow">↓</div>
-    <div class="step"><span class="badge ai">Use Model</span>“Which apps are using my ports? Answer in one short list.”</div>
-    <div class="arrow">↓</div>
-    <div class="step result">Node is on 3000, Postgres on 5432, Docker on 8080.</div>
-  </div>
-</section>
-
-<section class="how">
-  <h2>How it works</h2>
-  <div class="how-grid">
-    <div>
-      <p>Your shortcuts become plain shell functions in <code>~/.shelfie.sh</code>.
-         Shelfie adds one line to your <code>.zshrc</code> so every new tab loads them:</p>
-      <pre class="code">[ -f "$HOME/.shelfie.sh" ] &amp;&amp; source "$HOME/.shelfie.sh"</pre>
-      <p>No daemon, no background magic. Quit the app and your shortcuts keep working.</p>
+<!-- BENTO -->
+<section class="inside">
+  <div class="wrap">
+    <p class="ghost-line" aria-hidden="true">Everything on one shelf</p>
+    <div class="bento">
+      <article class="tile t-wide">
+        <p class="tile-kicker">THREE KINDS</p>
+        <h3>Open a folder in any app, jump somewhere, or run a command.</h3>
+        <div class="kinds"><span>Open in App</span><span>Go to Folder</span><span>Run Command</span></div>
+      </article>
+      <article class="tile t-glow">
+        <p class="tile-kicker">IDEAS</p>
+        <h3>Over 80 ready made shortcuts from the best dotfiles.</h3>
+        <p class="pill-stat">↗ plus one for every folder you have</p>
+      </article>
+      <article class="tile t-tall">
+        <p class="tile-kicker">TERMINAL BASICS</p>
+        <h3>A cheat sheet that lives next to your shortcuts.</h3>
+        <ul class="keys"><li><kbd>ls -la</kbd>every file, with details</li><li><kbd>cd -</kbd>back where you were</li><li><kbd>Ctrl R</kbd>search your history</li><li><kbd>pbcopy</kbd>to the clipboard</li></ul>
+      </article>
+      <article class="tile">
+        <p class="tile-kicker">FOUND IN SHELL</p>
+        <p class="mini">alias <b>ll</b>='ls -lah' <span class="ok">✓ imported</span><br>alias <b>dev</b>='npm run dev' <span class="ok">✓ imported</span></p>
+        <h3>Imports the aliases you already have.</h3>
+      </article>
+      <article class="tile">
+        <p class="tile-kicker">MENU BAR</p>
+        <div class="menu"><span>projects</span><span>update</span><span>myip</span></div>
+        <h3>Every shortcut one click away.</h3>
+      </article>
+      <article class="tile t-wide2">
+        <p class="tile-kicker">SHORTCUTS APP &amp; AI</p>
+        <h3>Send what a shortcut prints to Apple Intelligence and get it explained in plain words.</h3>
+        <p class="ai-line"><b>ports</b> → <span>“Node is on 3000, Postgres on 5432.”</span></p>
+      </article>
     </div>
-    <ol class="steps">
-      <li><b>Download</b> the app and drag it into Applications</li>
-      <li><b>Connect</b> your shell with one click</li>
-      <li><b>Make</b> a shortcut, open a new tab and type its name</li>
-    </ol>
   </div>
 </section>
 
-<section class="final">
-  <h2>Give your shortcuts a home.</h2>
-  <div class="cta">
-    <a class="button primary" href="https://github.com/zeaiso/shelfie/releases/latest">Download for Mac</a>
-    <a class="button" href="getting-started.html">Read the guide</a>
+<!-- TRY IT: fanned cards + spec panel -->
+<section class="try" id="try">
+  <div class="try-frame" data-fan>
+    <p class="try-tag">SHORTCUTS / <span>PICK ONE</span></p>
+    <div class="fan" data-cards></div>
+    <aside class="spec">
+      <p class="spec-kicker">Specifications</p>
+      <h3 data-name>projects</h3>
+      <p class="spec-note" data-note></p>
+      <dl>
+        <dt>Kind</dt><dd data-kind></dd>
+        <dt>You type</dt><dd class="mono" data-usage></dd>
+        <dt>Group</dt><dd data-group></dd>
+        <dt>Code</dt><dd><pre data-code></pre></dd>
+      </dl>
+    </aside>
+    <h2 class="try-title">Pick a shortcut.<br>See exactly what it does.</h2>
   </div>
+</section>
+
+<!-- CTA -->
+<section class="cta wrap">
+  <img src="assets/icon.png" alt="" width="88" height="88">
+  <h2>GIVE YOUR SHORTCUTS<br><span>A HOME.</span></h2>
+  <div class="cta-btn"><a class="btn pill-dark big" href="https://github.com/zeaiso/shelfie/releases/latest">DOWNLOAD FOR MAC</a></div>
+  <p>Free · macOS 14 or newer · Apple silicon and Intel · Signed by Apple</p>
+  <p class="hand note-b">made for everyone who forgets ♡</p>
 </section>
 
 </main>
 
-<footer>
-  <p>Shelfie is free and open source under the <a href="https://github.com/zeaiso/shelfie/blob/main/LICENSE">MIT license</a>.
-     Made by <a href="https://github.com/zeaiso">zeaiso</a>.</p>
+<footer class="footer wrap">
+  <a class="wordmark dark" href="./">SHELFIE</a>
+  <nav>
+    <a href="getting-started/">Getting started</a>
+    <a href="the-app/">The app</a>
+    <a href="faq/">FAQ</a>
+    <a href="development/">Contributing</a>
+    <a href="https://github.com/zeaiso/shelfie">GitHub</a>
+  </nav>
+  <p>MIT license · by <a href="https://github.com/zeaiso">zeaiso</a></p>
 </footer>
 
-<script>
-  // Types the terminal example line by line, unless the visitor prefers less motion.
-  (function () {
-    const term = document.getElementById('term');
-    if (!term || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const lines = term.innerHTML.split('\n');
-    term.innerHTML = '';
-    let i = 0;
-    (function next() {
-      if (i >= lines.length) return;
-      term.innerHTML += (i ? '\n' : '') + lines[i];
-      const isCommand = lines[i].includes('class="p"');
-      i++;
-      setTimeout(next, isCommand ? 650 : 220);
-    })();
-  })();
-</script>
+<script src="assets/site.js"></script>
+<script src="assets/demo.js"></script>
 </body>
 </html>
