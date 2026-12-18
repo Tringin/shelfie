@@ -35,6 +35,22 @@ just without those actions. Both use the same files in `Sources/Shelfie`.
 
 All in `Sources/Shelfie/`.
 
+## Making a release
+
+```bash
+./release.sh 1.0.0
+```
+
+This builds a universal app, signs it with your Developer ID, has Apple notarize it and puts
+`Shelfie-1.0.0.dmg` and `Shelfie-1.0.0.zip` into `dist/`. Upload both to a new GitHub release.
+
+You need a **Developer ID Application** certificate (Xcode, Settings, Accounts, Manage Certificates)
+and notary credentials stored once:
+
+```bash
+xcrun notarytool store-credentials shelfie --apple-id you@example.com --team-id YOURTEAMID
+```
+
 ## Easy first contribution
 
 Know a shortcut everyone should have? Add it to `ideas` in `Catalog.swift`.

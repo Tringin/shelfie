@@ -45,18 +45,17 @@ A few ideas of what you can make:
 
 ## Install
 
-```bash
-git clone https://github.com/zeaiso/shelfie.git
-cd shelfie
-./build.sh install
-```
+1. Download the **Shelfie .dmg** file from the [latest release](https://github.com/zeaiso/shelfie/releases/latest)
+2. Open it and drag **Shelfie** into **Applications**
+3. Open Shelfie and click **Connect** once. Done.
 
-Then open **Shelfie** from `~/Applications` and click **Connect** once. Done.
+Rather build it yourself? See [Getting started](docs/getting-started.md#build-it-yourself).
 
 ## Docs
 
 * [Getting started](docs/getting-started.md)
 * [The app](docs/the-app.md)
+* [Shortcuts, Spotlight and Siri](docs/shortcuts-app.md)
 * [Shortcut types](docs/shortcut-types.md)
 * [How it works](docs/how-it-works.md)
 * [FAQ](docs/faq.md)

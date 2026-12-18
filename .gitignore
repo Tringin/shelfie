@@ -6,3 +6,4 @@ build/
 *.xcodeproj/xcuserdata/
 Screenshot*.png
 *.xcodeproj/project.xcworkspace/xcuserdata/
+dist/

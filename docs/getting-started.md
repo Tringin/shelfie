@@ -1,11 +1,16 @@
 # Getting started
 
-## What you need
-
-* macOS 14 Sonoma or newer
-* Xcode, or just the Command Line Tools: `xcode-select --install`
-
 ## Install
+
+1. Download the **Shelfie .dmg** file from the [latest release](https://github.com/zeaiso/shelfie/releases/latest)
+2. Open it and drag **Shelfie** into **Applications**
+3. Open Shelfie from your Applications folder or with Spotlight
+
+You need macOS 14 Sonoma or newer. The app is signed and checked by Apple, so it opens right away.
+
+### Build it yourself
+
+With Xcode, or just the Command Line Tools (`xcode-select --install`):
 
 ```bash
 git clone https://github.com/zeaiso/shelfie.git
@@ -14,6 +19,7 @@ cd shelfie
 ```
 
 This builds the app and puts it in `~/Applications`.
+With only the Command Line Tools the app works the same, just without the actions for the Shortcuts app.
 
 ## Connect it to your terminal
 
