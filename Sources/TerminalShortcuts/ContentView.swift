@@ -1,65 +1,75 @@
 import SwiftUI
 
+enum AppSection: String, CaseIterable, Identifiable, Hashable {
+    case mine, ideas, basics, found
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .mine: "My Shortcuts"
+        case .ideas: "Ideas"
+        case .basics: "macOS Basics"
+        case .found: "Found in Shell"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .mine: "star"
+        case .ideas: "lightbulb"
+        case .basics: "book"
+        case .found: "magnifyingglass"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .mine: "Shortcuts you made"
+        case .ideas: "Ready to add with one click"
+        case .basics: "Commands and keys every Mac has"
+        case .found: "Aliases already in your shell files"
+        }
+    }
+}
+
 struct ContentView: View {
     @Environment(ShortcutStore.self) private var store
     @State private var search = ""
     @State private var showScript = false
-
-    private var filtered: [Shortcut] {
-        guard !search.isEmpty else { return store.shortcuts }
-        return store.shortcuts.filter {
-            $0.name.localizedCaseInsensitiveContains(search)
-                || $0.subtitle.localizedCaseInsensitiveContains(search)
-                || $0.note.localizedCaseInsensitiveContains(search)
-        }
-    }
+    @State private var ideaSelection: Idea.ID?
+    @State private var basicSelection: Catalog.Basic.ID?
+    @State private var foundSelection: FoundShortcut.ID?
 
     var body: some View {
         @Bindable var store = store
         NavigationSplitView {
-            List(selection: $store.selection) {
-                ForEach(filtered) { shortcut in
-                    ShortcutRow(shortcut: shortcut)
-                        .tag(shortcut.id)
-                        .contextMenu {
-                            Button("Duplicate") { store.duplicate(shortcut.id) }
-                            Button(shortcut.isEnabled ? "Disable" : "Enable") {
-                                var s = shortcut; s.isEnabled.toggle(); store.update(s)
-                            }
-                            Divider()
-                            Button("Delete", role: .destructive) { store.delete(shortcut.id) }
-                        }
-                }
-                .onMove(perform: search.isEmpty ? { store.move(from: $0, to: $1) } : nil)
-            }
-            .searchable(text: $search, placement: .sidebar, prompt: "Search shortcuts")
-            .onDeleteCommand { if let id = store.selection { store.delete(id) } }
-            .overlay {
-                if store.shortcuts.isEmpty {
-                    ContentUnavailableView {
-                        Label("No Shortcuts", systemImage: "command")
-                    } description: {
-                        Text("Press ⌘N to create your first one.")
-                    }
+            List(selection: Binding(get: { store.section }, set: { if let s = $0 { store.section = s } })) {
+                ForEach(AppSection.allCases) { section in
+                    Label(section.title, systemImage: section.symbol)
+                        .badge(badge(for: section))
+                        .tag(section)
                 }
             }
             .safeAreaInset(edge: .bottom) { StatusPanel() }
-            .navigationSplitViewColumnWidth(min: 240, ideal: 280, max: 400)
-            .toolbar {
-                ToolbarItem {
-                    Button { store.add() } label: { Label("New Shortcut", systemImage: "plus") }
-                        .help("New Shortcut (⌘N)")
+            .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
+        } content: {
+            Group {
+                switch store.section {
+                case .mine: MyShortcutsList(search: search)
+                case .ideas: IdeasList(search: search, selection: $ideaSelection)
+                case .basics: BasicsList(search: search, selection: $basicSelection)
+                case .found: FoundList(search: search, selection: $foundSelection)
                 }
             }
+            .navigationTitle(store.section.title)
+            .navigationSubtitle(store.section.subtitle)
+            .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 420)
         } detail: {
-            if let id = store.selection, store.binding(for: id) != nil {
-                ShortcutEditor(id: id)
-                    .id(id)
-            } else {
-                ContentUnavailableView("Select a Shortcut", systemImage: "terminal",
-                                       description: Text("Choose a shortcut from the sidebar or create a new one."))
-            }
+            detail
         }
+        .searchable(text: $search, placement: .toolbar, prompt: "Search \(store.section.title)")
+        .onChange(of: store.section) { search = "" }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { showScript = true } label: { Label("View Script", systemImage: "doc.text.magnifyingglass") }
@@ -67,6 +77,101 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showScript) { ScriptPreview() }
+    }
+
+    @ViewBuilder private var detail: some View {
+        switch store.section {
+        case .mine:
+            if let id = store.selection, store.binding(for: id) != nil {
+                ShortcutEditor(id: id).id(id)
+            } else {
+                ContentUnavailableView("Select a Shortcut", systemImage: "terminal",
+                                       description: Text("Pick one from the list, press ⌘N, or grab something from Ideas."))
+            }
+        case .ideas:
+            if let id = ideaSelection, let idea = Catalog.ideas.first(where: { $0.id == id }) {
+                IdeaDetail(idea: idea)
+            } else {
+                ContentUnavailableView("Pick an Idea", systemImage: "lightbulb",
+                                       description: Text("Ready made shortcuts you can add and change."))
+            }
+        case .basics:
+            if let id = basicSelection, let item = Catalog.basics.first(where: { $0.id == id }) {
+                BasicDetail(item: item)
+            } else {
+                ContentUnavailableView("Learn the Basics", systemImage: "book",
+                                       description: Text("Commands and keyboard tricks that already work in every Mac terminal."))
+            }
+        case .found:
+            if let id = foundSelection, let item = store.found.first(where: { $0.id == id }) {
+                FoundDetail(item: item)
+            } else {
+                ContentUnavailableView("Your Existing Shortcuts", systemImage: "magnifyingglass",
+                                       description: Text("Aliases and functions found in your shell files. Import them to manage them here."))
+            }
+        }
+    }
+
+    private func badge(for section: AppSection) -> Int {
+        switch section {
+        case .mine: store.shortcuts.count
+        case .found: store.found.filter { !store.hasShortcut(named: $0.name) }.count
+        case .ideas, .basics: 0
+        }
+    }
+}
+
+// MARK: - My Shortcuts
+
+struct MyShortcutsList: View {
+    @Environment(ShortcutStore.self) private var store
+    let search: String
+
+    private var filtered: [Shortcut] {
+        guard !search.isEmpty else { return store.shortcuts }
+        return store.shortcuts.filter {
+            $0.name.localizedCaseInsensitiveContains(search)
+                || $0.subtitle.localizedCaseInsensitiveContains(search)
+                || $0.note.localizedCaseInsensitiveContains(search)
+                || $0.command.localizedCaseInsensitiveContains(search)
+        }
+    }
+
+    var body: some View {
+        @Bindable var store = store
+        List(selection: $store.selection) {
+            ForEach(filtered) { shortcut in
+                ShortcutRow(shortcut: shortcut)
+                    .tag(shortcut.id)
+                    .contextMenu {
+                        Button("Duplicate") { store.duplicate(shortcut.id) }
+                        Button(shortcut.isEnabled ? "Disable" : "Enable") {
+                            var s = shortcut; s.isEnabled.toggle(); store.update(s)
+                        }
+                        Divider()
+                        Button("Delete", role: .destructive) { store.delete(shortcut.id) }
+                    }
+            }
+            .onMove(perform: search.isEmpty ? { store.move(from: $0, to: $1) } : nil)
+        }
+        .onDeleteCommand { if let id = store.selection { store.delete(id) } }
+        .overlay {
+            if store.shortcuts.isEmpty {
+                ContentUnavailableView {
+                    Label("No Shortcuts Yet", systemImage: "command")
+                } description: {
+                    Text("Press ⌘N to make one, or add some from Ideas.")
+                } actions: {
+                    Button("Browse Ideas") { store.section = .ideas }
+                }
+            }
+        }
+        .toolbar {
+            ToolbarItem {
+                Button { store.add() } label: { Label("New Shortcut", systemImage: "plus") }
+                    .help("New Shortcut (⌘N)")
+            }
+        }
     }
 }
 
@@ -82,7 +187,7 @@ struct ShortcutRow: View {
                 Text(shortcut.name.isEmpty ? "untitled" : shortcut.name)
                     .font(.system(.body, design: .monospaced).weight(.medium))
                     .strikethrough(!shortcut.isEnabled)
-                Text(shortcut.subtitle)
+                Text(shortcut.note.isEmpty ? shortcut.subtitle : shortcut.note)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -110,14 +215,7 @@ struct ShortcutIcon: View {
                     .resizable()
                     .interpolation(.high)
             } else {
-                RoundedRectangle(cornerRadius: size * 0.22)
-                    .fill(color.gradient)
-                    .overlay {
-                        Image(systemName: shortcut.kind.symbol)
-                            .font(.system(size: size * 0.48, weight: .semibold))
-                            .foregroundStyle(.white)
-                    }
-                    .padding(size * 0.06)
+                SymbolTile(symbol: shortcut.kind.symbol, color: color, size: size)
             }
         }
         .frame(width: size, height: size)
@@ -132,83 +230,116 @@ struct ShortcutIcon: View {
     }
 }
 
+struct SymbolTile: View {
+    let symbol: String
+    let color: Color
+    var size: CGFloat = 32
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: size * 0.22)
+            .fill(color.gradient)
+            .overlay {
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.46, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+            .padding(size * 0.06)
+            .frame(width: size, height: size)
+    }
+}
+
+// MARK: - Status panel at the bottom of the sidebar
+
 struct StatusPanel: View {
     @Environment(ShortcutStore.self) private var store
-    @State private var confirmInstall = false
+
+    private var preferred: ShellKind { ShellKind.defaultShell ?? .zsh }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let message = store.message {
+                Label(message, systemImage: "checkmark.circle")
+                    .foregroundStyle(.secondary)
+                    .transition(.opacity)
+            }
             if let error = store.lastError {
                 Label(error, systemImage: "xmark.octagon.fill")
                     .foregroundStyle(.red)
             }
             if let syntax = store.syntaxError {
-                Label("Script has a syntax error: \(syntax)", systemImage: "exclamationmark.triangle.fill")
+                Label("Script problem: \(syntax)", systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
-                    .lineLimit(3)
+                    .lineLimit(4)
             }
-            if !store.isInstalledInZshrc {
+            if store.connectedShells.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Not connected to your shell yet", systemImage: "bolt.horizontal.circle")
+                    Label("Not connected yet", systemImage: "bolt.horizontal.circle")
                         .font(.callout.weight(.semibold))
-                    Text("Add one line to ~/.zshrc so new terminals load your shortcuts.")
-                        .font(.caption)
+                    Text("Connect your shell once so new terminals load your shortcuts.")
                         .foregroundStyle(.secondary)
-                    Button("Add to ~/.zshrc…") { confirmInstall = true }
-                        .controlSize(.small)
+                    HStack {
+                        Button("Connect \(preferred.title)") { store.connect(preferred) }
+                            .controlSize(.small)
+                            .help("Adds one line to \(preferred.displayConfigPath). A backup is made first.")
+                        SettingsLink { Text("Other shells") }
+                            .controlSize(.small)
+                    }
                 }
             } else {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                    Text("Active in new terminal tabs")
-                        .font(.caption)
+                    Text("Active in \(ShellKind.allCases.filter { store.connectedShells.contains($0) }.map(\.title).joined(separator: ", "))")
                     Spacer()
                     Button {
+                        let shell = store.connectedShells.contains(preferred) ? preferred : store.connectedShells.first!
                         NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(ShortcutStore.reloadCommand, forType: .string)
+                        NSPasteboard.general.setString(shell.reloadCommand, forType: .string)
+                        store.flash("Copied “\(shell.reloadCommand)”")
                     } label: {
-                        Image(systemName: "doc.on.doc")
+                        Image(systemName: "arrow.clockwise")
                     }
                     .buttonStyle(.borderless)
-                    .help("Copy “\(ShortcutStore.reloadCommand)” to reload an open terminal")
+                    .help("Copy the command that reloads shortcuts in an open terminal")
                 }
             }
         }
         .font(.caption)
+        .animation(.default, value: store.message)
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.bar)
-        .confirmationDialog("Add Terminal Shortcuts to ~/.zshrc?", isPresented: $confirmInstall) {
-            Button("Add Line") { store.installInZshrc() }
-        } message: {
-            Text("This appends the following line (a backup is saved as ~/.zshrc.terminal-shortcuts-backup):\n\n\(ShortcutStore.sourceLine)")
-        }
     }
 }
+
+// MARK: - Script preview
 
 struct ScriptPreview: View {
     @Environment(ShortcutStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @State private var fish = false
+
+    private var url: URL { fish ? ShellKind.fishScriptURL : ShellKind.posixScriptURL }
+    private var script: String { fish ? store.generatedFishScript : store.generatedScript }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading) {
                     Text("Generated Script").font(.title2.bold())
-                    Text(ShortcutStore.scriptURL.path).font(.caption).foregroundStyle(.secondary)
+                    Text(url.path).font(.caption).foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
                 Spacer()
-                Button("Reveal in Finder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([ShortcutStore.scriptURL])
+                Picker("Shell", selection: $fish) {
+                    Text("zsh and bash").tag(false)
+                    Text("fish").tag(true)
                 }
-                Button("Copy") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(store.generatedScript, forType: .string)
-                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
             }
             ScrollView([.vertical, .horizontal]) {
-                Text(store.generatedScript)
+                Text(script)
                     .font(.system(.callout, design: .monospaced))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -218,11 +349,60 @@ struct ScriptPreview: View {
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(.separator))
             HStack {
+                Button("Reveal in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                }
+                .disabled(!FileManager.default.fileExists(atPath: url.path))
+                CopyButton(text: script, label: "Copy")
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
             }
         }
         .padding(20)
-        .frame(width: 640, height: 520)
+        .frame(width: 680, height: 540)
+    }
+}
+
+// MARK: - Small shared pieces
+
+struct CopyButton: View {
+    let text: String
+    var label: String?
+    @State private var copied = false
+
+    var body: some View {
+        Button {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            copied = true
+            Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
+        } label: {
+            if let label {
+                Label(copied ? "Copied" : label, systemImage: copied ? "checkmark" : "doc.on.doc")
+            } else {
+                Image(systemName: copied ? "checkmark" : "doc.on.doc")
+            }
+        }
+        .help("Copy")
+    }
+}
+
+struct CodeBlock: View {
+    let code: String
+    var copyable = true
+
+    var body: some View {
+        HStack(alignment: .top) {
+            Text(code)
+                .font(.system(.callout, design: .monospaced))
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if copyable {
+                CopyButton(text: code).buttonStyle(.borderless)
+            }
+        }
+        .padding(10)
+        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).stroke(.separator.opacity(0.6)))
     }
 }

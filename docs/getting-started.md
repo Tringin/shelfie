@@ -17,10 +17,11 @@ This builds the app and puts it in `~/Applications`.
 
 ## Connect it to your terminal
 
-Open the app. At the bottom of the sidebar you'll see **Add to ~/.zshrc**.
-Click it once and confirm. The app adds a single line to your `~/.zshrc` and keeps a backup.
+Open the app. At the bottom of the sidebar you'll see **Connect zsh**
+(or whatever your shell is). Click it once. The app adds a single line to your
+shell config and keeps a backup.
 
-You only do this once.
+You only do this once. Using bash or fish too? Connect them in **Settings** (⌘,).
 
 ## Your first shortcut
 
@@ -38,5 +39,8 @@ You're in your projects folder. That's it.
 | ⌘N | New shortcut |
 | ⌘D | Duplicate shortcut |
 | ⌫ | Delete shortcut |
+| ⌘1 to ⌘4 | Switch tabs |
+| ⇧⌘I / ⇧⌘E | Import / export shortcuts |
+| ⌘, | Settings |
 
-Next: [Shortcut types](shortcut-types.md)
+Next: [The app](the-app.md)

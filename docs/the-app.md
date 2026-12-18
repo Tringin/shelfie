@@ -1,0 +1,58 @@
+# The app
+
+## My Shortcuts
+
+Everything you made, in one list. Click one to change it on the right.
+Turn it off with the switch, duplicate it with ⌘D, or drag to reorder.
+
+Each shortcut shows the exact code it creates, so you always know what happens when you type it.
+
+## Ideas
+
+Over 30 shortcuts people use all the time, sorted by topic:
+
+| Topic | For example |
+|---|---|
+| Folders | `projects`, `downloads`, `up 2`, `mkcd new-folder` |
+| Finder | `here`, `reveal file.txt`, `showhidden`, `cleanup` |
+| Clipboard | `copypath`, `copyfile notes.txt`, `json` |
+| System | `update`, `awake`, `battery`, `flushdns` |
+| Network | `myip`, `localip`, `ports`, `whoport 3000`, `speedtest` |
+| Development | `serve`, `ll`, `gs`, `glog`, `gundo` |
+
+Click **Add** and it's yours. After that you can rename or change it however you like.
+
+## macOS Basics
+
+A cheat sheet for things that already work on every Mac, no setup needed:
+
+* **Built in commands** like `open`, `pbcopy`, `caffeinate`, `say`, `mdfind` and `networkQuality`,
+  with examples you can copy. **Open Manual** shows the full manual page in Terminal.
+  The **+** next to an example turns it into one of your own shortcuts.
+* **Keyboard tricks** like Ctrl+R to search old commands, Ctrl+A and Ctrl+E to jump around the line,
+  or `!!` to repeat the last command.
+
+## Found in Shell
+
+The app looks through your shell files (`~/.zshrc`, `~/.bashrc`, `~/.bash_profile`,
+fish config, Oh My Zsh custom files and more) and lists every alias and function it finds,
+with the file and line it came from.
+
+**Import** copies one into My Shortcuts, **Import All** takes everything at once.
+Your files are left untouched. Once you're happy, you can remove the old lines yourself.
+
+## Menu bar
+
+Turn it on in **Settings**. The menu bar icon lists all your shortcuts.
+Click one to copy its name, or jump straight into the app. If you like, hide the Dock icon
+so the app only lives in the menu bar.
+
+## Settings
+
+Open with ⌘,
+
+* **Shells:** connect or disconnect zsh, bash and fish
+* **Menu bar:** show the menu bar icon and hide the Dock icon
+* **Your shortcuts:** export them to a file, import them on another Mac
+
+Next: [Shortcut types](shortcut-types.md)

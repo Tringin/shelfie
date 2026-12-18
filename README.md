@@ -17,6 +17,15 @@ run my usual git routine. A few months later I never remembered what I had made 
 
 So now they all live in one app where I can see them, change them and turn them on or off.
 
+The app has four tabs:
+
+* **My Shortcuts** for the ones you made
+* **Ideas** with over 30 ready made shortcuts you can add with one click
+* **macOS Basics**, a cheat sheet of built in commands and keyboard tricks
+* **Found in Shell**, which finds the aliases you already have so you can bring them in
+
+Works with zsh, bash and fish, can live in your menu bar, and lets you export your shortcuts to another Mac.
+
 A few ideas of what you can make:
 
 | You type | What happens |
@@ -36,11 +45,12 @@ cd TerminalShortcuts
 ./build.sh install
 ```
 
-Then open **Terminal Shortcuts** from `~/Applications` and click **Add to ~/.zshrc** once. Done.
+Then open **Terminal Shortcuts** from `~/Applications` and click **Connect** once. Done.
 
 ## Docs
 
 * [Getting started](docs/getting-started.md)
+* [The app](docs/the-app.md)
 * [Shortcut types](docs/shortcut-types.md)
 * [How it works](docs/how-it-works.md)
 * [FAQ](docs/faq.md)

@@ -1,0 +1,255 @@
+import Foundation
+
+// MARK: - Ideas: ready made shortcuts people can add with one click
+
+struct Idea: Identifiable, Hashable {
+    var id: String { shortcut.name }
+    let category: String
+    let summary: String
+    let usage: String
+    let requirement: String?
+    let shortcut: Shortcut
+
+    init(_ category: String, _ name: String, _ kind: ShortcutKind, _ value: String,
+         summary: String, usage: String? = nil, requires: String? = nil) {
+        self.category = category
+        self.summary = summary
+        self.usage = usage ?? name
+        self.requirement = requires
+        var s = Shortcut(name: name, kind: kind, note: summary)
+        switch kind {
+        case .openApp: s.appPath = value
+        case .goToFolder: s.folderPath = value
+        case .command: s.command = value
+        }
+        self.shortcut = s
+    }
+}
+
+enum Catalog {
+    static let finderPath = "/System/Library/CoreServices/Finder.app"
+
+    static let ideas: [Idea] = [
+        // Folders
+        Idea("Folders", "projects", .goToFolder, "~/Projects", summary: "Jump into your projects folder"),
+        Idea("Folders", "desktop", .goToFolder, "~/Desktop", summary: "Jump to your Desktop"),
+        Idea("Folders", "downloads", .goToFolder, "~/Downloads", summary: "Jump to your Downloads"),
+        Idea("Folders", "documents", .goToFolder, "~/Documents", summary: "Jump to your Documents"),
+        Idea("Folders", "icloud", .goToFolder, "~/Library/Mobile Documents/com~apple~CloudDocs",
+             summary: "Jump into your iCloud Drive"),
+        Idea("Folders", "up", .command, #"cd "$(printf '../%.0s' $(seq 1 "${1:-1}"))""#,
+             summary: "Go up one or more folders", usage: "up 3"),
+        Idea("Folders", "mkcd", .command, #"mkdir -p "$1" && cd "$1""#,
+             summary: "Create a folder and step into it", usage: "mkcd new-project"),
+
+        // Finder
+        Idea("Finder", "here", .openApp, finderPath, summary: "Open the current folder in Finder"),
+        Idea("Finder", "reveal", .command, #"open -R "${1:-.}""#,
+             summary: "Show a file selected in Finder", usage: "reveal notes.txt"),
+        Idea("Finder", "ql", .command, #"qlmanage -p "$@" >/dev/null 2>&1"#,
+             summary: "Quick Look a file without leaving the terminal", usage: "ql photo.jpg"),
+        Idea("Finder", "showhidden", .command,
+             "defaults write com.apple.finder AppleShowAllFiles -bool true && killall Finder",
+             summary: "Show hidden files in Finder"),
+        Idea("Finder", "hidehidden", .command,
+             "defaults write com.apple.finder AppleShowAllFiles -bool false && killall Finder",
+             summary: "Hide hidden files in Finder again"),
+        Idea("Finder", "cleanup", .command, #"find . -name '.DS_Store' -type f -print -delete"#,
+             summary: "Delete all .DS_Store files in this folder and below"),
+        Idea("Finder", "emptytrash", .command, #"osascript -e 'tell application "Finder" to empty trash'"#,
+             summary: "Empty the Trash"),
+
+        // Clipboard
+        Idea("Clipboard", "copypath", .command, #"pwd | tr -d '\n' | pbcopy && echo "Copied $(pwd)""#,
+             summary: "Copy the current folder path"),
+        Idea("Clipboard", "copyfile", .command, #"pbcopy < "$1" && echo "Copied contents of $1""#,
+             summary: "Copy the contents of a file", usage: "copyfile .env.example"),
+        Idea("Clipboard", "json", .command, "pbpaste | python3 -m json.tool",
+             summary: "Pretty print JSON from your clipboard"),
+
+        // System
+        Idea("System", "update", .command, "brew update && brew upgrade && brew cleanup",
+             summary: "Update everything installed with Homebrew", requires: "Homebrew"),
+        Idea("System", "awake", .command, #"caffeinate -d "$@""#,
+             summary: "Keep your Mac awake until you press Ctrl+C"),
+        Idea("System", "lock", .command, "pmset displaysleepnow",
+             summary: "Turn off the screen right away"),
+        Idea("System", "battery", .command, "pmset -g batt",
+             summary: "Show battery level and charging state"),
+        Idea("System", "flushdns", .command, "sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder",
+             summary: "Clear the DNS cache when websites don't load right"),
+        Idea("System", "unquarantine", .command, #"xattr -dr com.apple.quarantine "$1""#,
+             summary: "Fix “app is damaged and can't be opened” for apps you trust",
+             usage: "unquarantine /Applications/Some.app"),
+
+        // Network
+        Idea("Network", "myip", .command, "curl -s https://ifconfig.me; echo",
+             summary: "Show your public IP address"),
+        Idea("Network", "localip", .command, "ipconfig getifaddr en0",
+             summary: "Show your IP address in the local network"),
+        Idea("Network", "ports", .command, "lsof -iTCP -sTCP:LISTEN -n -P",
+             summary: "List which apps are listening on which ports"),
+        Idea("Network", "whoport", .command, #"lsof -nP -iTCP:"$1" -sTCP:LISTEN"#,
+             summary: "Find out what is using a port", usage: "whoport 3000"),
+        Idea("Network", "speedtest", .command, "networkQuality",
+             summary: "Test your internet speed with Apple's built in tool"),
+        Idea("Network", "weather", .command, #"curl -s "wttr.in/${1}?format=3""#,
+             summary: "Show the weather, optionally for a city", usage: "weather Vienna"),
+
+        // Development
+        Idea("Development", "serve", .command, #"python3 -m http.server "${1:-8000}""#,
+             summary: "Start a web server for the current folder", usage: "serve 3000"),
+        Idea("Development", "ll", .command, #"ls -lahG "$@""#,
+             summary: "List all files with details and colors"),
+        Idea("Development", "gs", .command, "git status -sb",
+             summary: "Short git status"),
+        Idea("Development", "glog", .command, "git log --oneline --graph --decorate -20",
+             summary: "Pretty git history of the last 20 commits"),
+        Idea("Development", "gundo", .command, "git reset --soft HEAD~1",
+             summary: "Undo the last commit but keep the changes"),
+    ]
+
+    static var ideaCategories: [String] {
+        var seen = Set<String>()
+        return ideas.map(\.category).filter { seen.insert($0).inserted }
+    }
+
+    // MARK: - macOS basics: commands and keys that already exist
+
+    struct Example: Hashable {
+        let code: String
+        let meaning: String
+    }
+
+    struct Basic: Identifiable, Hashable {
+        enum Kind: String { case command = "Built in commands", key = "Keyboard tricks" }
+        let id: String
+        let kind: Kind
+        let title: String
+        let summary: String
+        let examples: [Example]
+        var manPage: String? { kind == .command ? title : nil }
+    }
+
+    private static func cmd(_ title: String, _ summary: String, _ examples: [(String, String)]) -> Basic {
+        Basic(id: "cmd.\(title)", kind: .command, title: title, summary: summary,
+              examples: examples.map { Example(code: $0.0, meaning: $0.1) })
+    }
+
+    private static func key(_ title: String, _ summary: String, _ examples: [(String, String)] = []) -> Basic {
+        Basic(id: "key.\(title)", kind: .key, title: title, summary: summary,
+              examples: examples.map { Example(code: $0.0, meaning: $0.1) })
+    }
+
+    static let basics: [Basic] = [
+        cmd("open", "Open files, folders, links and apps like a double click.", [
+            ("open .", "open the current folder in Finder"),
+            ("open file.pdf", "open a file with its default app"),
+            ("open -a Safari https://apple.com", "open a link in a specific app"),
+            ("open -R file.txt", "show the file in Finder"),
+        ]),
+        cmd("pbcopy", "Copy text from the terminal to the clipboard.", [
+            ("pwd | pbcopy", "copy the current path"),
+            ("pbcopy < notes.txt", "copy a whole file"),
+        ]),
+        cmd("pbpaste", "Paste the clipboard into the terminal.", [
+            ("pbpaste > notes.txt", "save the clipboard to a file"),
+            ("pbpaste | wc -w", "count the words you copied"),
+        ]),
+        cmd("caffeinate", "Keep your Mac from sleeping.", [
+            ("caffeinate -d", "keep the display on until Ctrl+C"),
+            ("caffeinate -t 3600", "stay awake for one hour"),
+            ("caffeinate -i make build", "stay awake while a command runs"),
+        ]),
+        cmd("say", "Let your Mac speak text out loud.", [
+            ("say \"Build finished\"", "great at the end of long commands"),
+            ("long-task; say done", "get notified when something is done"),
+        ]),
+        cmd("mdfind", "Spotlight search from the terminal.", [
+            ("mdfind -name invoice", "find files by name"),
+            ("mdfind -onlyin ~/Documents tax", "search inside one folder"),
+        ]),
+        cmd("networkQuality", "Apple's built in internet speed test.", [
+            ("networkQuality", "test download and upload speed"),
+        ]),
+        cmd("softwareupdate", "Check for and install macOS updates.", [
+            ("softwareupdate -l", "list available updates"),
+            ("softwareupdate -ia", "install all updates"),
+        ]),
+        cmd("screencapture", "Take screenshots from the terminal.", [
+            ("screencapture -i shot.png", "select an area"),
+            ("screencapture -T 5 shot.png", "wait 5 seconds first"),
+        ]),
+        cmd("sips", "Resize and convert images.", [
+            ("sips -Z 800 photo.jpg", "make the longest side 800 pixels"),
+            ("sips -s format png photo.heic --out photo.png", "convert HEIC to PNG"),
+        ]),
+        cmd("textutil", "Convert text documents.", [
+            ("textutil -convert txt file.docx", "Word to plain text"),
+            ("textutil -convert html notes.rtf", "RTF to HTML"),
+        ]),
+        cmd("ditto", "Copy folders or make zip files the Mac way.", [
+            ("ditto -c -k --keepParent folder folder.zip", "zip a folder like Finder does"),
+            ("ditto source/ backup/", "copy a folder with all metadata"),
+        ]),
+        cmd("pmset", "Power and battery settings.", [
+            ("pmset -g batt", "battery status"),
+            ("pmset displaysleepnow", "turn the screen off"),
+        ]),
+        cmd("diskutil", "Manage disks and drives.", [
+            ("diskutil list", "show all disks"),
+            ("diskutil eject /Volumes/USB", "eject a drive"),
+        ]),
+        cmd("defaults", "Read and change hidden app settings.", [
+            ("defaults read com.apple.dock", "show Dock settings"),
+            ("defaults write com.apple.screencapture location ~/Desktop/Shots", "change where screenshots go"),
+        ]),
+        cmd("killall", "Quit an app or restart a part of macOS.", [
+            ("killall Finder", "restart Finder"),
+            ("killall Dock", "restart the Dock"),
+        ]),
+        cmd("osascript", "Run AppleScript, for example to show notifications.", [
+            ("osascript -e 'display notification \"Done\" with title \"Terminal\"'", "show a notification"),
+            ("osascript -e 'set volume output volume 30'", "set the volume"),
+        ]),
+        cmd("xattr", "Show or remove hidden file attributes.", [
+            ("xattr -l file", "list attributes"),
+            ("xattr -dr com.apple.quarantine App.app", "fix “app is damaged” for apps you trust"),
+        ]),
+        cmd("du", "See how much space folders use.", [
+            ("du -sh *", "size of everything in this folder"),
+            ("du -sh ~/Library/Caches", "size of one folder"),
+        ]),
+        cmd("lsof", "See which files and ports are in use.", [
+            ("lsof -iTCP -sTCP:LISTEN -n -P", "everything listening on a port"),
+            ("lsof -i :3000", "who is using port 3000"),
+        ]),
+        cmd("system_profiler", "Detailed information about your Mac.", [
+            ("system_profiler SPHardwareDataType", "chip, memory, serial number"),
+            ("system_profiler SPDisplaysDataType", "connected displays"),
+        ]),
+        cmd("history", "See the commands you typed before.", [
+            ("history 20", "the last 20 commands"),
+            ("history | grep git", "search old commands"),
+        ]),
+
+        key("Ctrl + A", "Jump to the start of the line."),
+        key("Ctrl + E", "Jump to the end of the line."),
+        key("Ctrl + U", "Delete the whole line before the cursor."),
+        key("Ctrl + K", "Delete everything after the cursor."),
+        key("Ctrl + W", "Delete the word before the cursor."),
+        key("Ctrl + R", "Search through commands you typed before. Press again for older matches."),
+        key("Ctrl + L", "Clear the screen but keep what you typed."),
+        key("Ctrl + C", "Stop the running command."),
+        key("Ctrl + D", "Close the shell, or exit a program waiting for input."),
+        key("Ctrl + Z", "Pause the running command.", [("fg", "continue it again")]),
+        key("⌘ + K", "Clear the whole Terminal window including the scrollback."),
+        key("Option + Click", "Move the cursor to where you click in the current line."),
+        key("Tab", "Complete file names and commands. Press twice to see all options."),
+        key("↑ and ↓", "Go through the commands you typed before."),
+        key("!!", "Repeat the last command.", [("sudo !!", "run the last command again as admin")]),
+        key("!$", "Reuse the last word of the previous command.", [("mkdir new && cd !$", "step into the folder you just made")]),
+        key("cd -", "Go back to the folder you were in before."),
+        key("Drag and drop", "Drag a file from Finder into the terminal to paste its full path."),
+    ]
+}

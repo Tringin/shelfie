@@ -8,27 +8,25 @@ final class ShortcutStore {
         didSet { scheduleSave() }
     }
     var selection: Shortcut.ID?
+    var section: AppSection = .mine
     var lastError: String?
     var syntaxError: String?
-    var isInstalledInZshrc = false
-    var lastSaved: Date?
+    var message: String?
+    var connectedShells: Set<ShellKind> = []
+    var found: [FoundShortcut] = []
 
-    static let home = FileManager.default.homeDirectoryForCurrentUser
-    static let scriptURL = home.appendingPathComponent(".terminal-shortcuts.zsh")
-    static let zshrcURL = home.appendingPathComponent(".zshrc")
     static let dataURL = FileManager.default
         .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("TerminalShortcuts/shortcuts.json")
 
-    static let sourceLine = #"[ -f "$HOME/.terminal-shortcuts.zsh" ] && source "$HOME/.terminal-shortcuts.zsh""#
-    static let reloadCommand = "source ~/.zshrc"
-
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var messageTask: Task<Void, Never>?
     @ObservationIgnored private var loading = false
 
     init() {
         load()
-        checkZshrc()
+        refreshConnections()
+        rescan()
         NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -50,16 +48,14 @@ final class ShortcutStore {
     func add(_ shortcut: Shortcut? = nil) {
         let s = shortcut ?? Shortcut.new(existing: shortcuts)
         shortcuts.append(s)
+        section = .mine
         selection = s.id
     }
 
     func duplicate(_ id: Shortcut.ID) {
         guard var copy = binding(for: id) else { return }
         copy.id = UUID()
-        var name = copy.name + "-copy"
-        var n = 2
-        while shortcuts.contains(where: { $0.name == name }) { name = "\(copy.name)-copy\(n)"; n += 1 }
-        copy.name = name
+        copy.name = uniqueName(copy.name + "-copy")
         add(copy)
     }
 
@@ -75,7 +71,87 @@ final class ShortcutStore {
         shortcuts.move(fromOffsets: source, toOffset: destination)
     }
 
+    func hasShortcut(named name: String) -> Bool {
+        shortcuts.contains { $0.name == name }
+    }
+
+    func uniqueName(_ base: String) -> String {
+        guard hasShortcut(named: base) else { return base }
+        var n = 2
+        while hasShortcut(named: "\(base)\(n)") { n += 1 }
+        return "\(base)\(n)"
+    }
+
     var generatedScript: String { ShellGenerator.script(for: shortcuts) }
+    var generatedFishScript: String { ShellGenerator.fishScript(for: shortcuts) }
+
+    // MARK: - Ideas and found shortcuts
+
+    /// Adds a copy of a ready made or found shortcut. Returns false if the name is taken.
+    @discardableResult
+    func adopt(_ template: Shortcut, select: Bool = true) -> Bool {
+        guard !hasShortcut(named: template.name) else { return false }
+        var s = template
+        s.id = UUID()
+        shortcuts.append(s)
+        if select { section = .mine; selection = s.id }
+        return true
+    }
+
+    func rescan() {
+        found = ShellScanner.scan()
+    }
+
+    func importAllFound() {
+        let added = found.filter { adopt($0.asShortcut(), select: false) }.count
+        flash(added == 0 ? "Nothing new to import" : "Imported \(added) shortcut\(added == 1 ? "" : "s")")
+    }
+
+    // MARK: - Export and import
+
+    private struct ExportFile: Codable {
+        var app = "Terminal Shortcuts"
+        var version = 1
+        var shortcuts: [Shortcut]
+    }
+
+    func export(to url: URL) {
+        do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            try encoder.encode(ExportFile(shortcuts: shortcuts)).write(to: url, options: .atomic)
+            flash("Exported \(shortcuts.count) shortcuts")
+        } catch {
+            lastError = "Export failed: \(error.localizedDescription)"
+        }
+    }
+
+    func importFile(at url: URL) {
+        do {
+            let data = try Data(contentsOf: url)
+            let incoming: [Shortcut]
+            if let file = try? JSONDecoder().decode(ExportFile.self, from: data) {
+                incoming = file.shortcuts
+            } else {
+                incoming = try JSONDecoder().decode([Shortcut].self, from: data)
+            }
+            var added = 0, skipped = 0
+            for s in incoming {
+                if let existing = shortcuts.first(where: { $0.name == s.name }) {
+                    if existing.sameAction(as: s) { skipped += 1; continue }
+                    var renamed = s
+                    renamed.name = uniqueName(s.name)
+                    adopt(renamed, select: false)
+                } else {
+                    adopt(s, select: false)
+                }
+                added += 1
+            }
+            flash("Imported \(added), skipped \(skipped) already there")
+        } catch {
+            lastError = "Import failed: this doesn't look like a Terminal Shortcuts file."
+        }
+    }
 
     // MARK: - Persistence
 
@@ -84,6 +160,7 @@ final class ShortcutStore {
         defer { loading = false }
         guard let data = try? Data(contentsOf: Self.dataURL) else {
             shortcuts = Self.starterShortcuts()
+            selection = shortcuts.first?.id
             return
         }
         do {
@@ -114,40 +191,63 @@ final class ShortcutStore {
             try encoder.encode(shortcuts).write(to: Self.dataURL, options: .atomic)
 
             let script = generatedScript
-            syntaxError = ShellGenerator.syntaxCheck(script)
-            try script.write(to: Self.scriptURL, atomically: true, encoding: .utf8)
+            try script.write(to: ShellKind.posixScriptURL, atomically: true, encoding: .utf8)
+            var errors: [String] = []
+            for shell in [ShellKind.zsh, .bash] where connectedShells.contains(shell) || shell == .zsh {
+                if let error = ShellGenerator.syntaxCheck(script, shell: shell.executable ?? "") {
+                    errors.append("\(shell.title): \(error)")
+                }
+            }
+            if connectedShells.contains(.fish) {
+                let fish = generatedFishScript
+                try fish.write(to: ShellKind.fishScriptURL, atomically: true, encoding: .utf8)
+                if let exe = ShellKind.fish.executable, let error = ShellGenerator.syntaxCheck(fish, shell: exe) {
+                    errors.append("fish: \(error)")
+                }
+            }
+            syntaxError = errors.isEmpty ? nil : errors.joined(separator: "\n")
             lastError = nil
-            lastSaved = Date()
         } catch {
             lastError = "Saving failed: \(error.localizedDescription)"
         }
     }
 
-    // MARK: - ~/.zshrc
+    // MARK: - Shells
 
-    func checkZshrc() {
-        let content = (try? String(contentsOf: Self.zshrcURL, encoding: .utf8)) ?? ""
-        isInstalledInZshrc = content.contains(".terminal-shortcuts.zsh")
+    func refreshConnections() {
+        connectedShells = Set(ShellKind.allCases.filter(\.isConnected))
     }
 
-    func installInZshrc() {
-        checkZshrc()
-        guard !isInstalledInZshrc else { return }
+    func connect(_ shell: ShellKind) {
         do {
-            var content = (try? String(contentsOf: Self.zshrcURL, encoding: .utf8)) ?? ""
-            // Keep a backup before touching the user's shell config.
-            if FileManager.default.fileExists(atPath: Self.zshrcURL.path) {
-                let backup = Self.home.appendingPathComponent(".zshrc.terminal-shortcuts-backup")
-                try? FileManager.default.removeItem(at: backup)
-                try FileManager.default.copyItem(at: Self.zshrcURL, to: backup)
-            }
-            if !content.isEmpty, !content.hasSuffix("\n") { content += "\n" }
-            content += "\n# Terminal Shortcuts app\n\(Self.sourceLine)\n"
-            try content.write(to: Self.zshrcURL, atomically: true, encoding: .utf8)
+            try shell.connect(fishScript: generatedFishScript)
+            refreshConnections()
             saveNow()
-            checkZshrc()
+            flash("Connected to \(shell.title). Open a new terminal tab to use your shortcuts.")
         } catch {
-            lastError = "Could not update ~/.zshrc: \(error.localizedDescription)"
+            lastError = "Could not connect \(shell.title): \(error.localizedDescription)"
+        }
+    }
+
+    func disconnect(_ shell: ShellKind) {
+        do {
+            try shell.disconnect()
+            refreshConnections()
+            flash("Disconnected from \(shell.title)")
+        } catch {
+            lastError = "Could not disconnect \(shell.title): \(error.localizedDescription)"
+        }
+    }
+
+    // MARK: - Messages
+
+    func flash(_ text: String) {
+        message = text
+        messageTask?.cancel()
+        messageTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            self?.message = nil
         }
     }
 
@@ -163,8 +263,9 @@ final class ShortcutStore {
             result.append(Shortcut(name: name, kind: .openApp, appPath: path,
                                    note: "Open a folder or file in \(app) (defaults to current folder)"))
         }
-        result.append(Shortcut(name: "finder", kind: .openApp, appPath: "/System/Library/CoreServices/Finder.app",
-                               note: "Reveal the current folder in Finder"))
+        if let here = Catalog.ideas.first(where: { $0.shortcut.name == "here" }) {
+            result.append(here.shortcut)
+        }
         return result
     }
 }

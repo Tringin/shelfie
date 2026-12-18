@@ -36,6 +36,39 @@ struct Shortcut: Identifiable, Codable, Hashable {
     /// For `.openApp`: when called without arguments, open the current folder (`.`).
     var defaultToCurrentFolder: Bool = true
 
+    init(id: UUID = UUID(), name: String, kind: ShortcutKind, appPath: String = "", folderPath: String = "",
+         command: String = "", note: String = "", isEnabled: Bool = true, defaultToCurrentFolder: Bool = true) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.appPath = appPath
+        self.folderPath = folderPath
+        self.command = command
+        self.note = note
+        self.isEnabled = isEnabled
+        self.defaultToCurrentFolder = defaultToCurrentFolder
+    }
+
+    /// Lenient decoding so hand written or older export files still load.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decode(UUID.self, forKey: .id)) ?? UUID()
+        name = try c.decode(String.self, forKey: .name)
+        kind = (try? c.decode(ShortcutKind.self, forKey: .kind)) ?? .command
+        appPath = (try? c.decode(String.self, forKey: .appPath)) ?? ""
+        folderPath = (try? c.decode(String.self, forKey: .folderPath)) ?? ""
+        command = (try? c.decode(String.self, forKey: .command)) ?? ""
+        note = (try? c.decode(String.self, forKey: .note)) ?? ""
+        isEnabled = (try? c.decode(Bool.self, forKey: .isEnabled)) ?? true
+        defaultToCurrentFolder = (try? c.decode(Bool.self, forKey: .defaultToCurrentFolder)) ?? true
+    }
+
+    /// True when both shortcuts would generate the same code.
+    func sameAction(as other: Shortcut) -> Bool {
+        kind == other.kind && appPath == other.appPath && folderPath == other.folderPath
+            && command == other.command && defaultToCurrentFolder == other.defaultToCurrentFolder
+    }
+
     var appName: String {
         guard !appPath.isEmpty else { return "" }
         return URL(fileURLWithPath: appPath).deletingPathExtension().lastPathComponent

@@ -22,12 +22,22 @@ No Xcode project needed, the Command Line Tools are enough.
 | `ShortcutStore.swift` | Saving, loading and the `.zshrc` setup |
 | `ShellGenerator.swift` | Checks names and turns shortcuts into shell code |
 | `Shortcut.swift` | The shortcut model |
+| `LibraryViews.swift` | The Ideas, macOS Basics and Found in Shell tabs |
+| `Catalog.swift` | All ideas and basics, easy to add more |
+| `ShellScanner.swift` | Finds aliases and functions in shell files |
+| `ShellIntegration.swift` | Connects and disconnects zsh, bash and fish |
+| `SettingsView.swift` | Settings window |
 
 All in `Sources/TerminalShortcuts/`.
 
+## Easy first contribution
+
+Know a shortcut everyone should have? Add it to `ideas` in `Catalog.swift`.
+A handy macOS command or keyboard trick? Add it to `basics` in the same file.
+
 ## Wishlist
 
-* Import existing aliases from `~/.zshrc`
-* bash and fish support
-* Menu bar mode
-* Export and import to share shortcuts between Macs
+* Run a shortcut straight from the menu bar
+* Sync through iCloud
+* Folders or tags to group your own shortcuts
+* Optional global hotkeys
