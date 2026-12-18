@@ -71,6 +71,43 @@ final class ShortcutStore {
         shortcuts.move(fromOffsets: source, toOffset: destination)
     }
 
+    // MARK: - Groups
+
+    /// Group names in the order they first appear, without the empty "no group".
+    var groups: [String] {
+        var seen = Set<String>()
+        return shortcuts.map(\.group).filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
+    func setGroup(_ group: String, for id: Shortcut.ID) {
+        guard var s = binding(for: id) else { return }
+        s.group = group.trimmingCharacters(in: .whitespacesAndNewlines)
+        update(s)
+    }
+
+    func renameGroup(_ old: String, to new: String) {
+        let name = new.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !old.isEmpty, old != name else { return }
+        shortcuts = shortcuts.map { s in
+            var s = s
+            if s.group == old { s.group = name }
+            return s
+        }
+    }
+
+    /// Removes the group but keeps its shortcuts.
+    func ungroup(_ group: String) {
+        renameGroup(group, to: "")
+    }
+
+    /// Reorders inside one group of the list.
+    func move(in group: String, from source: IndexSet, to destination: Int) {
+        var ids = shortcuts.filter { $0.group == group }.map(\.id)
+        ids.move(fromOffsets: source, toOffset: destination)
+        var queue = ids.makeIterator()
+        shortcuts = shortcuts.map { $0.group == group ? (binding(for: queue.next()!)!) : $0 }
+    }
+
     func hasShortcut(named name: String) -> Bool {
         shortcuts.contains { $0.name == name }
     }
@@ -261,7 +298,8 @@ final class ShortcutStore {
                        ("PyCharm", "pycharm"), ("Sublime Text", "sublime"), ("Nova", "nova"), ("Xcode", "xcode")]
         if let (app, name) = editors.first(where: { AppFinder.find($0.0) != nil }), let path = AppFinder.find(app) {
             result.append(Shortcut(name: name, kind: .openApp, appPath: path,
-                                   note: "Open a folder or file in \(app) (defaults to current folder)"))
+                                   note: "Open a folder or file in \(app) (defaults to current folder)",
+                                   group: "Apps"))
         }
         if let here = Catalog.ideas.first(where: { $0.shortcut.name == "here" }) {
             result.append(here.shortcut)

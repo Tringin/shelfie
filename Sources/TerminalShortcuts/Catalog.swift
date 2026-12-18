@@ -16,7 +16,7 @@ struct Idea: Identifiable, Hashable {
         self.summary = summary
         self.usage = usage ?? name
         self.requirement = requires
-        var s = Shortcut(name: name, kind: kind, note: summary)
+        var s = Shortcut(name: name, kind: kind, note: summary, group: category)
         switch kind {
         case .openApp: s.appPath = value
         case .goToFolder: s.folderPath = value

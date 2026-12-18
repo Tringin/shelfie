@@ -35,9 +35,11 @@ struct Shortcut: Identifiable, Codable, Hashable {
     var isEnabled: Bool = true
     /// For `.openApp`: when called without arguments, open the current folder (`.`).
     var defaultToCurrentFolder: Bool = true
+    /// Optional group (like a folder) to keep your own shortcuts organised. Empty means no group.
+    var group: String = ""
 
     init(id: UUID = UUID(), name: String, kind: ShortcutKind, appPath: String = "", folderPath: String = "",
-         command: String = "", note: String = "", isEnabled: Bool = true, defaultToCurrentFolder: Bool = true) {
+         command: String = "", note: String = "", isEnabled: Bool = true, defaultToCurrentFolder: Bool = true, group: String = "") {
         self.id = id
         self.name = name
         self.kind = kind
@@ -47,6 +49,7 @@ struct Shortcut: Identifiable, Codable, Hashable {
         self.note = note
         self.isEnabled = isEnabled
         self.defaultToCurrentFolder = defaultToCurrentFolder
+        self.group = group
     }
 
     /// Lenient decoding so hand written or older export files still load.
@@ -61,6 +64,7 @@ struct Shortcut: Identifiable, Codable, Hashable {
         note = (try? c.decode(String.self, forKey: .note)) ?? ""
         isEnabled = (try? c.decode(Bool.self, forKey: .isEnabled)) ?? true
         defaultToCurrentFolder = (try? c.decode(Bool.self, forKey: .defaultToCurrentFolder)) ?? true
+        group = (try? c.decode(String.self, forKey: .group)) ?? ""
     }
 
     /// True when both shortcuts would generate the same code.

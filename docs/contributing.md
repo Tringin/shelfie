@@ -27,6 +27,7 @@ No Xcode project needed, the Command Line Tools are enough.
 | `ShellScanner.swift` | Finds aliases and functions in shell files |
 | `ShellIntegration.swift` | Connects and disconnects zsh, bash and fish |
 | `SettingsView.swift` | Settings window |
+| `Runner.swift` | Runs shortcuts in Terminal or iTerm |
 
 All in `Sources/TerminalShortcuts/`.
 
@@ -35,9 +36,6 @@ All in `Sources/TerminalShortcuts/`.
 Know a shortcut everyone should have? Add it to `ideas` in `Catalog.swift`.
 A handy macOS command or keyboard trick? Add it to `basics` in the same file.
 
-## Wishlist
+## Got an idea?
 
-* Run a shortcut straight from the menu bar
-* Sync through iCloud
-* Folders or tags to group your own shortcuts
-* Optional global hotkeys
+Open an issue and tell us what would make your terminal life easier.

@@ -103,14 +103,41 @@ enum ShellGenerator {
         return lines.joined(separator: "\n")
     }
 
-    static func script(for shortcuts: [Shortcut]) -> String {
+    /// Enabled, valid shortcuts with unique names, sorted so each group stays together.
+    static func usable(_ shortcuts: [Shortcut]) -> [Shortcut] {
         var seen = Set<String>()
+        let valid = shortcuts.filter { s in
+            s.isEnabled && !validate(s, among: shortcuts).isError && seen.insert(s.name).inserted
+        }
+        let order = groupOrder(of: shortcuts)
+        return valid.enumerated().sorted { a, b in
+            let ga = order[a.element.group] ?? -1, gb = order[b.element.group] ?? -1
+            return ga != gb ? ga < gb : a.offset < b.offset
+        }.map(\.element)
+    }
+
+    /// Groups in the order they first appear. Shortcuts without a group come first.
+    static func groupOrder(of shortcuts: [Shortcut]) -> [String: Int] {
+        var order: [String: Int] = ["": -1]
+        for s in shortcuts where order[s.group] == nil { order[s.group] = order.count }
+        return order
+    }
+
+    private static func assemble(_ header: String, _ shortcuts: [Shortcut], _ make: (Shortcut) -> String) -> String {
         var parts = [header]
-        for s in shortcuts where s.isEnabled {
-            guard !validate(s, among: shortcuts).isError, seen.insert(s.name).inserted else { continue }
-            parts.append(function(for: s))
+        var currentGroup = ""
+        for s in usable(shortcuts) {
+            if s.group != currentGroup, !s.group.isEmpty {
+                parts.append("# \(s.group.replacingOccurrences(of: "\n", with: " "))\n# " + String(repeating: "=", count: 40))
+            }
+            currentGroup = s.group
+            parts.append(make(s))
         }
         return parts.joined(separator: "\n\n") + "\n"
+    }
+
+    static func script(for shortcuts: [Shortcut]) -> String {
+        assemble(header, shortcuts, function(for:))
     }
 
     // MARK: - fish
@@ -154,13 +181,7 @@ enum ShellGenerator {
     }
 
     static func fishScript(for shortcuts: [Shortcut]) -> String {
-        var seen = Set<String>()
-        var parts = [fishHeader]
-        for s in shortcuts where s.isEnabled {
-            guard !validate(s, among: shortcuts).isError, seen.insert(s.name).inserted else { continue }
-            parts.append(fishFunction(for: s))
-        }
-        return parts.joined(separator: "\n\n") + "\n"
+        assemble(fishHeader, shortcuts, fishFunction(for:))
     }
 
     // MARK: - Syntax check

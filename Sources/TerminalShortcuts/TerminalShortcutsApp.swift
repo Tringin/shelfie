@@ -57,19 +57,20 @@ struct TerminalShortcutsApp: App {
 struct MenuBarContent: View {
     @Environment(ShortcutStore.self) private var store
     @Environment(\.openWindow) private var openWindow
+    @AppStorage(Prefs.menuClickRuns) private var clickRuns = true
 
     var body: some View {
         let enabled = store.shortcuts.filter(\.isEnabled)
         if enabled.isEmpty {
             Text("No shortcuts yet")
         } else {
-            Section("Click to copy") {
-                ForEach(enabled) { s in
-                    Button {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(s.name, forType: .string)
-                    } label: {
-                        Text("\(s.name)   \(Text(s.note.isEmpty ? s.subtitle : s.note).foregroundStyle(.secondary))")
+            Text(clickRuns ? "Click to run" : "Click to copy")
+            ForEach(enabled.filter { $0.group.isEmpty }) { item($0) }
+            ForEach(store.groups, id: \.self) { group in
+                let items = enabled.filter { $0.group == group }
+                if !items.isEmpty {
+                    Menu(group) {
+                        ForEach(items) { item($0) }
                     }
                 }
             }
@@ -86,6 +87,23 @@ struct MenuBarContent: View {
         Divider()
         Button("Quit") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
+    }
+
+    private func item(_ s: Shortcut) -> some View {
+        Button {
+            if clickRuns {
+                Runner.run(s, store: store)
+            } else {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(s.name, forType: .string)
+            }
+        } label: {
+            Label {
+                Text("\(s.name)   \(Text(s.note.isEmpty ? s.subtitle : s.note).foregroundStyle(.secondary))")
+            } icon: {
+                Image(systemName: s.kind.symbol)
+            }
+        }
     }
 
     private func show() {

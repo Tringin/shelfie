@@ -59,6 +59,25 @@ struct ShortcutEditor: View {
                 }
             }
 
+            Section("Group") {
+                HStack {
+                    TextField("Group", text: shortcut.group, prompt: Text("No group"))
+                        .labelsHidden()
+                    if !store.groups.isEmpty {
+                        Menu("Choose") {
+                            ForEach(store.groups, id: \.self) { group in
+                                Button(group) { shortcut.wrappedValue.group = group }
+                            }
+                            if !s.group.isEmpty {
+                                Divider()
+                                Button("No Group") { shortcut.wrappedValue.group = "" }
+                            }
+                        }
+                        .fixedSize()
+                    }
+                }
+            }
+
             Section("Note") {
                 TextField("Note", text: shortcut.note, prompt: Text("Optional description, shown as a comment"), axis: .vertical)
                     .labelsHidden()
@@ -83,6 +102,15 @@ struct ShortcutEditor: View {
             }
         }
         .formStyle(.grouped)
+        .toolbar {
+            ToolbarItem {
+                Button { Runner.run(s, store: store) } label: {
+                    Label("Run", systemImage: "play.fill")
+                }
+                .help(runHelp(s))
+                .disabled(validation.isError)
+            }
+        }
         .navigationTitle(s.name.isEmpty ? "Untitled" : s.name)
         .confirmationDialog("Delete “\(s.name)”?", isPresented: $confirmDelete) {
             Button("Delete", role: .destructive) { store.delete(id) }
@@ -169,6 +197,14 @@ struct ShortcutEditor: View {
     }
 
     // MARK: - Helpers
+
+    private func runHelp(_ s: Shortcut) -> String {
+        switch s.kind {
+        case .openApp: "Open \(s.appName.isEmpty ? "the app" : s.appName)"
+        case .goToFolder: "Open this folder in \(TerminalApp.current.title)"
+        case .command: "Run in a new \(TerminalApp.current.title) window"
+        }
+    }
 
     private func usageExample(_ s: Shortcut) -> String {
         let name = s.name.isEmpty ? "…" : s.name

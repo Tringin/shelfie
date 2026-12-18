@@ -25,7 +25,7 @@ struct FoundShortcut: Identifiable, Hashable {
         // An alias also passes along everything typed after it, so keep that behaviour.
         let command = kind == .alias ? "\(body) \"$@\"" : body
         return Shortcut(name: name, kind: .command, command: command,
-                        note: "Imported from \(displayFile)")
+                        note: "Imported from \(displayFile)", group: "Imported")
     }
 }
 

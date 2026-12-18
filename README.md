@@ -24,7 +24,7 @@ The app has four tabs:
 * **macOS Basics**, a cheat sheet of built in commands and keyboard tricks
 * **Found in Shell**, which finds the aliases you already have so you can bring them in
 
-Works with zsh, bash and fish, can live in your menu bar, and lets you export your shortcuts to another Mac.
+Sort your shortcuts into groups, run them right from the menu bar, use them in zsh, bash and fish, and export them to another Mac.
 
 A few ideas of what you can make:
 

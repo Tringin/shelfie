@@ -7,6 +7,14 @@ Turn it off with the switch, duplicate it with ⌘D, or drag to reorder.
 
 Each shortcut shows the exact code it creates, so you always know what happens when you type it.
 
+**Run** in the toolbar tries a shortcut right away, without typing it.
+
+### Groups
+
+Keep things tidy with groups like *Git*, *Work* or *Network*. Set a group in the editor, or right click
+a shortcut and pick **Move to Group**. Right click a group's title to rename or remove it.
+Shortcuts you add from Ideas land in their topic's group automatically.
+
 ## Ideas
 
 Over 30 shortcuts people use all the time, sorted by topic:
@@ -43,16 +51,27 @@ Your files are left untouched. Once you're happy, you can remove the old lines y
 
 ## Menu bar
 
-Turn it on in **Settings**. The menu bar icon lists all your shortcuts.
-Click one to copy its name, or jump straight into the app. If you like, hide the Dock icon
-so the app only lives in the menu bar.
+Turn it on in **Settings**. The menu bar icon lists all your shortcuts, sorted into your groups.
+Click one to run it:
+
+| Kind | What happens |
+|---|---|
+| Open in App | the app opens |
+| Go to Folder | a new terminal window opens in that folder |
+| Run Command | a new terminal window opens and runs it |
+
+The first time, macOS asks if Terminal Shortcuts may control your terminal app. Say OK.
+Prefer copying the name instead? Change that in Settings.
+
+If you like, hide the Dock icon so the app only lives in the menu bar.
 
 ## Settings
 
 Open with ⌘,
 
 * **Shells:** connect or disconnect zsh, bash and fish
-* **Menu bar:** show the menu bar icon and hide the Dock icon
+* **Running shortcuts:** run them in Terminal or iTerm
+* **Menu bar:** show the menu bar icon, choose what a click does, hide the Dock icon
 * **Your shortcuts:** export them to a file, import them on another Mac
 
 Next: [Shortcut types](shortcut-types.md)

@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 enum Prefs {
     static let showInMenuBar = "showInMenuBar"
     static let hideDockIcon = "hideDockIcon"
+    static let terminalApp = "terminalApp"
+    static let menuClickRuns = "menuClickRuns"
 
     @MainActor
     static func applyDockPolicy() {
@@ -17,6 +19,8 @@ struct SettingsView: View {
     @Environment(ShortcutStore.self) private var store
     @AppStorage(Prefs.showInMenuBar) private var showInMenuBar = false
     @AppStorage(Prefs.hideDockIcon) private var hideDockIcon = false
+    @AppStorage(Prefs.terminalApp) private var terminalApp = TerminalApp.terminal.rawValue
+    @AppStorage(Prefs.menuClickRuns) private var menuClickRuns = true
     @State private var confirmDisconnect: ShellKind?
 
     var body: some View {
@@ -32,8 +36,27 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section {
+                Picker("Run shortcuts in", selection: $terminalApp) {
+                    ForEach(TerminalApp.allCases) { app in
+                        Text(app.isInstalled ? app.title : "\(app.title) (not installed)")
+                            .tag(app.rawValue)
+                    }
+                }
+            } header: {
+                Text("Running shortcuts")
+            } footer: {
+                Text("Commands run in a new window of this app. Folders open there too. The first time, macOS asks if Terminal Shortcuts may control it.")
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Menu bar") {
                 Toggle("Show shortcuts in the menu bar", isOn: $showInMenuBar)
+                Picker("Clicking a shortcut", selection: $menuClickRuns) {
+                    Text("Runs it").tag(true)
+                    Text("Copies its name").tag(false)
+                }
+                .disabled(!showInMenuBar)
                 Toggle("Hide the Dock icon", isOn: $hideDockIcon)
                     .disabled(!showInMenuBar)
                     .help("The app then only lives in the menu bar")

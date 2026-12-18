@@ -127,6 +127,10 @@ struct MyShortcutsList: View {
     @Environment(ShortcutStore.self) private var store
     let search: String
 
+    @State private var renamingGroup: String?
+    @State private var newGroupFor: Shortcut.ID?
+    @State private var nameField = ""
+
     private var filtered: [Shortcut] {
         guard !search.isEmpty else { return store.shortcuts }
         return store.shortcuts.filter {
@@ -134,25 +138,28 @@ struct MyShortcutsList: View {
                 || $0.subtitle.localizedCaseInsensitiveContains(search)
                 || $0.note.localizedCaseInsensitiveContains(search)
                 || $0.command.localizedCaseInsensitiveContains(search)
+                || $0.group.localizedCaseInsensitiveContains(search)
         }
     }
 
     var body: some View {
         @Bindable var store = store
+        let list = filtered
         List(selection: $store.selection) {
-            ForEach(filtered) { shortcut in
-                ShortcutRow(shortcut: shortcut)
-                    .tag(shortcut.id)
-                    .contextMenu {
-                        Button("Duplicate") { store.duplicate(shortcut.id) }
-                        Button(shortcut.isEnabled ? "Disable" : "Enable") {
-                            var s = shortcut; s.isEnabled.toggle(); store.update(s)
+            if store.groups.isEmpty {
+                rows(list, group: "")
+            } else {
+                ForEach([""] + store.groups, id: \.self) { group in
+                    let items = list.filter { $0.group == group }
+                    if !items.isEmpty {
+                        Section {
+                            rows(items, group: group)
+                        } header: {
+                            header(group)
                         }
-                        Divider()
-                        Button("Delete", role: .destructive) { store.delete(shortcut.id) }
                     }
+                }
             }
-            .onMove(perform: search.isEmpty ? { store.move(from: $0, to: $1) } : nil)
         }
         .onDeleteCommand { if let id = store.selection { store.delete(id) } }
         .overlay {
@@ -172,6 +179,62 @@ struct MyShortcutsList: View {
                     .help("New Shortcut (⌘N)")
             }
         }
+        .alert("Rename Group", isPresented: Binding(get: { renamingGroup != nil }, set: { if !$0 { renamingGroup = nil } })) {
+            TextField("Group name", text: $nameField)
+            Button("Rename") { if let old = renamingGroup { store.renameGroup(old, to: nameField) } }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("New Group", isPresented: Binding(get: { newGroupFor != nil }, set: { if !$0 { newGroupFor = nil } })) {
+            TextField("Group name", text: $nameField)
+            Button("Create") { if let id = newGroupFor, !nameField.isEmpty { store.setGroup(nameField, for: id) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Groups keep your shortcuts tidy here and in the menu bar.")
+        }
+    }
+
+    private func rows(_ items: [Shortcut], group: String) -> some View {
+        ForEach(items) { shortcut in
+            ShortcutRow(shortcut: shortcut)
+                .tag(shortcut.id)
+                .contextMenu { menu(for: shortcut) }
+        }
+        .onMove(perform: search.isEmpty ? { store.move(in: group, from: $0, to: $1) } : nil)
+    }
+
+    private func header(_ group: String) -> some View {
+        HStack {
+            Text(group.isEmpty ? "No Group" : group)
+            Spacer()
+        }
+        .contentShape(Rectangle())
+        .contextMenu {
+            if !group.isEmpty {
+                Button("Rename Group…") { nameField = group; renamingGroup = group }
+                Button("Remove Group") { store.ungroup(group) }
+            }
+        }
+    }
+
+    @ViewBuilder private func menu(for shortcut: Shortcut) -> some View {
+        Button("Run in \(TerminalApp.current.title)") { Runner.run(shortcut, store: store) }
+        Divider()
+        Menu("Move to Group") {
+            ForEach(store.groups.filter { $0 != shortcut.group }, id: \.self) { group in
+                Button(group) { store.setGroup(group, for: shortcut.id) }
+            }
+            if !store.groups.filter({ $0 != shortcut.group }).isEmpty { Divider() }
+            Button("New Group…") { nameField = ""; newGroupFor = shortcut.id }
+            if !shortcut.group.isEmpty {
+                Button("Remove from Group") { store.setGroup("", for: shortcut.id) }
+            }
+        }
+        Button("Duplicate") { store.duplicate(shortcut.id) }
+        Button(shortcut.isEnabled ? "Disable" : "Enable") {
+            var s = shortcut; s.isEnabled.toggle(); store.update(s)
+        }
+        Divider()
+        Button("Delete", role: .destructive) { store.delete(shortcut.id) }
     }
 }
 
