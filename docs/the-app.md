@@ -21,12 +21,14 @@ Shortcuts people use all the time, many of them inspired by popular dotfiles on 
 
 | Topic | For example |
 |---|---|
-| Folders | one for every folder in your home folder, plus `up 2`, `mkcd new-folder`, `sizes`, `extract file.zip` |
+| Folders | one for every folder in your home folder, plus `up 2`, `mkcd new-folder`, `cdf`, `ff invoice`, `search "TODO"`, `backup .env`, `extract file.zip` |
 | Finder | `here`, `reveal file.txt`, `showhidden`, `hidedesktop`, `cleanup` |
-| Clipboard | `copypath`, `copyfile notes.txt`, `password`, `uuid`, `json` |
-| System | `update`, `reload`, `path`, `awake`, `battery`, `flushdns` |
-| Network | `myip`, `ports`, `whoport 3000`, `killport 3000`, `speedtest` |
-| Development | `serve`, `ll`, `gs`, `glog`, `gb`, `art`, `dco`, `nr` |
+| Clipboard | `copypath`, `copyssh`, `pasteto notes.txt`, `password`, `uuid`, `json` |
+| System | `update`, `reload`, `path`, `awake`, `topmem`, `disk`, `flushdns` |
+| Network | `myip`, `ports`, `killport 3000`, `httpcode`, `dns`, `ssl apple.com` |
+| Git | `gs`, `gac "fix typo"`, `gpush`, `glog`, `gclean`, `groot`, `gopen`, `clone` |
+| Development | `serve`, `venv`, `epoch`, `cheat tar`, `art`, `nr`, `dco`, `dps` |
+| Everyday | `note call the dentist`, `calc "19.99 * 3"`, `timer 25`, `notify`, `define`, `google`, `darkmode` |
 
 The folder ideas aren't a fixed list. The app looks at the folders you actually have
 (like Projects, Developer or Code) and suggests a shortcut for each one.

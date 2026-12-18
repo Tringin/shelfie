@@ -20,7 +20,7 @@ So now they all live in one app where I can see them, change them and turn them 
 The app has four tabs:
 
 * **My Shortcuts** for the ones you made
-* **Ideas** with over 40 ready made shortcuts you can add with one click, plus your own folders
+* **Ideas** with over 80 ready made shortcuts you can add with one click, plus your own folders
 * **Terminal Basics**, a cheat sheet for everyday commands like `ls` and `cd`, Mac only commands and keyboard tricks
 * **Found in Shell**, which finds the aliases you already have so you can bring them in
 
@@ -36,6 +36,9 @@ A few ideas of what you can make:
 | `myip` | shows your public IP address |
 | `serve` | starts a quick web server in the current folder |
 | `ports` | lists which apps are using which ports |
+| `note buy milk` | saves a quick note you can read later with `note` |
+| `timer 25` | speaks "Time is up" after 25 minutes |
+| `copyssh` | copies your public SSH key, ready to paste into GitHub |
 
 ## Install
 
