@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page.title and page.title != site.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
+<meta name="description" content="{{ site.description }}">
+<link rel="icon" href="{{ '/assets/favicon.png' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="{{ '/' | relative_url }}"><img src="{{ '/assets/favicon.png' | relative_url }}" alt=""> Shelfie</a>
+  <nav>
+    <a href="{{ '/README.html' | relative_url }}">Docs</a>
+    <a href="https://github.com/zeaiso/shelfie/releases/latest">Download</a>
+    <a href="https://github.com/zeaiso/shelfie">GitHub</a>
+  </nav>
+</header>
+<main class="doc">
+  <nav class="doc-nav">
+    <a href="{{ '/getting-started.html' | relative_url }}">Getting started</a>
+    <a href="{{ '/the-app.html' | relative_url }}">The app</a>
+    <a href="{{ '/shortcuts-app.html' | relative_url }}">Shortcuts &amp; AI</a>
+    <a href="{{ '/shortcut-types.html' | relative_url }}">Shortcut types</a>
+    <a href="{{ '/how-it-works.html' | relative_url }}">How it works</a>
+    <a href="{{ '/faq.html' | relative_url }}">FAQ</a>
+    <a href="{{ '/contributing.html' | relative_url }}">Contributing</a>
+  </nav>
+  {{ content }}
+</main>
+<footer>
+  <p>Shelfie is free and open source under the <a href="https://github.com/zeaiso/shelfie/blob/main/LICENSE">MIT license</a>.</p>
+</footer>
+</body>
+</html>

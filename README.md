@@ -8,6 +8,8 @@
 ![SwiftUI](https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
+[Website](https://zeaiso.github.io/shelfie) · [Download](https://github.com/zeaiso/shelfie/releases/latest) · [Docs](docs/README.md)
+
 </div>
 
 <!-- ![Screenshot](docs/screenshot.png) -->
