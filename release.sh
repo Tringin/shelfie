@@ -80,3 +80,12 @@ fi
 echo
 echo "Done:"
 (cd dist && shasum -a 256 "Shelfie-$VERSION.dmg" "Shelfie-$VERSION.zip")
+
+# Homebrew: point the cask at this version (the zip is what brew downloads).
+CASK="$(dirname "$0")/Casks/shelfie.rb"
+if [[ -f "$CASK" ]]; then
+  SHA="$(shasum -a 256 "dist/Shelfie-$VERSION.zip" | cut -d' ' -f1)"
+  sed -i '' -E "s/^  version \".*\"/  version \"$VERSION\"/; s/^  sha256 \".*\"/  sha256 \"$SHA\"/" "$CASK"
+  echo
+  echo "Updated Casks/shelfie.rb to $VERSION. Commit and push it once the GitHub release is up."
+fi
