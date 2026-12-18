@@ -20,7 +20,7 @@ So now they all live in one app where I can see them, change them and turn them 
 The app has four tabs:
 
 * **My Shortcuts** for the ones you made
-* **Ideas** with over 30 ready made shortcuts you can add with one click
+* **Ideas** with over 40 ready made shortcuts you can add with one click, plus your own folders
 * **Terminal Basics**, a cheat sheet for everyday commands like `ls` and `cd`, Mac only commands and keyboard tricks
 * **Found in Shell**, which finds the aliases you already have so you can bring them in
 

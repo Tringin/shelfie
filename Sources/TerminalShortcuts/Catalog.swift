@@ -37,18 +37,65 @@ enum Catalog {
         return name
     }
 
+    /// All ideas: folders found on this Mac first, then the fixed list.
+    static func allIdeas() -> [Idea] {
+        let fixed = Set(ideas.map(\.id))
+        return folderIdeas().filter { !fixed.contains($0.id) } + ideas
+    }
+
+    /// One "Go to Folder" idea for every folder in the user's home, so nothing is hardcoded.
+    static func folderIdeas() -> [Idea] {
+        let fm = FileManager.default
+        let home = fm.homeDirectoryForCurrentUser
+        let skip: Set<String> = ["Library", "Applications", "Public"]
+        // Common places for code come first, then the usual Mac folders, then everything else A to Z.
+        let preferred = ["Projects", "Developer", "Code", "code", "Sites", "dev", "src", "repos", "workspace",
+                         "GitHub", "Desktop", "Downloads", "Documents"]
+        let urls = (try? fm.contentsOfDirectory(at: home, includingPropertiesForKeys: [.isDirectoryKey],
+                                                options: [.skipsHiddenFiles])) ?? []
+        let folders = urls
+            .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+            .map(\.lastPathComponent)
+            .filter { !skip.contains($0) }
+            .sorted { a, b in
+                let ia = preferred.firstIndex(of: a) ?? .max, ib = preferred.firstIndex(of: b) ?? .max
+                return ia != ib ? ia < ib : a.localizedCaseInsensitiveCompare(b) == .orderedAscending
+            }
+        var seen = Set<String>()
+        var result = folders.compactMap { folder -> Idea? in
+            let name = commandName(for: folder)
+            guard !name.isEmpty, seen.insert(name).inserted else { return nil }
+            return Idea("Folders", name, .goToFolder, "~/\(folder)", summary: "Jump into your \(folder) folder")
+        }
+        if fm.fileExists(atPath: home.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs").path) {
+            result.append(Idea("Folders", "icloud", .goToFolder, "~/Library/Mobile Documents/com~apple~CloudDocs",
+                               summary: "Jump into your iCloud Drive"))
+        }
+        return result
+    }
+
     static let ideas: [Idea] = [
         // Folders
-        Idea("Folders", "projects", .goToFolder, "~/Projects", summary: "Jump into your projects folder"),
-        Idea("Folders", "desktop", .goToFolder, "~/Desktop", summary: "Jump to your Desktop"),
-        Idea("Folders", "downloads", .goToFolder, "~/Downloads", summary: "Jump to your Downloads"),
-        Idea("Folders", "documents", .goToFolder, "~/Documents", summary: "Jump to your Documents"),
-        Idea("Folders", "icloud", .goToFolder, "~/Library/Mobile Documents/com~apple~CloudDocs",
-             summary: "Jump into your iCloud Drive"),
         Idea("Folders", "up", .command, #"cd "$(printf '../%.0s' $(seq 1 "${1:-1}"))""#,
              summary: "Go up one or more folders", usage: "up 3"),
         Idea("Folders", "mkcd", .command, #"mkdir -p "$1" && cd "$1""#,
              summary: "Create a folder and step into it", usage: "mkcd new-project"),
+        Idea("Folders", "sizes", .command, "find . -mindepth 1 -maxdepth 1 -exec du -sh {} + 2>/dev/null | sort -h",
+             summary: "Show how big everything in this folder is, biggest last"),
+        Idea("Folders", "bigfiles", .command, #"find "${1:-.}" -type f -size +100M -exec ls -lh {} + 2>/dev/null"#,
+             summary: "Find files bigger than 100 MB", usage: "bigfiles ~/Downloads"),
+        Idea("Folders", "extract", .command, """
+            case "$1" in
+              *.tar.gz|*.tgz) tar -xzf "$1" ;;
+              *.tar.bz2|*.tbz) tar -xjf "$1" ;;
+              *.tar.xz) tar -xJf "$1" ;;
+              *.tar) tar -xf "$1" ;;
+              *.zip) unzip "$1" ;;
+              *.gz) gunzip "$1" ;;
+              *.bz2) bunzip2 "$1" ;;
+              *) echo "Don't know how to extract $1" ;;
+            esac
+            """, summary: "Unpack any archive without remembering the right command", usage: "extract files.tar.gz"),
 
         // Finder
         Idea("Finder", "here", .openApp, finderPath, summary: "Open the current folder in Finder"),
@@ -64,6 +111,12 @@ enum Catalog {
              summary: "Hide hidden files in Finder again"),
         Idea("Finder", "cleanup", .command, #"find . -name '.DS_Store' -type f -print -delete"#,
              summary: "Delete all .DS_Store files in this folder and below"),
+        Idea("Finder", "hidedesktop", .command,
+             "defaults write com.apple.finder CreateDesktop -bool false && killall Finder",
+             summary: "Hide all icons on your desktop, great for screen sharing"),
+        Idea("Finder", "showdesktop", .command,
+             "defaults write com.apple.finder CreateDesktop -bool true && killall Finder",
+             summary: "Show the desktop icons again"),
         Idea("Finder", "emptytrash", .command, #"osascript -e 'tell application "Finder" to empty trash'"#,
              summary: "Empty the Trash"),
 
@@ -72,12 +125,25 @@ enum Catalog {
              summary: "Copy the current folder path"),
         Idea("Clipboard", "copyfile", .command, #"pbcopy < "$1" && echo "Copied contents of $1""#,
              summary: "Copy the contents of a file", usage: "copyfile .env.example"),
+        Idea("Clipboard", "password", .command,
+             #"openssl rand -base64 "${1:-24}" | tr -d '\n' | pbcopy && echo "New password copied""#,
+             summary: "Create a random password and copy it"),
+        Idea("Clipboard", "uuid", .command, #"uuidgen | tr -d '\n' | pbcopy && echo "UUID copied""#,
+             summary: "Create a UUID and copy it"),
         Idea("Clipboard", "json", .command, "pbpaste | python3 -m json.tool",
              summary: "Pretty print JSON from your clipboard"),
 
         // System
         Idea("System", "update", .command, "brew update && brew upgrade && brew cleanup",
              summary: "Update everything installed with Homebrew", requires: "Homebrew"),
+        Idea("System", "reload", .command, #"exec "$SHELL" -l"#,
+             summary: "Restart your shell so it picks up every change"),
+        Idea("System", "path", .command, #"echo "$PATH" | tr ':' '\n'"#,
+             summary: "Show every folder in your PATH, one per line"),
+        Idea("System", "week", .command, "date +%V",
+             summary: "Show the current week number"),
+        Idea("System", "hosts", .command, "sudo nano /etc/hosts",
+             summary: "Edit your hosts file"),
         Idea("System", "awake", .command, #"caffeinate -d "$@""#,
              summary: "Keep your Mac awake until you press Ctrl+C"),
         Idea("System", "lock", .command, "pmset displaysleepnow",
@@ -99,6 +165,10 @@ enum Catalog {
              summary: "List which apps are listening on which ports"),
         Idea("Network", "whoport", .command, #"lsof -nP -iTCP:"$1" -sTCP:LISTEN"#,
              summary: "Find out what is using a port", usage: "whoport 3000"),
+        Idea("Network", "killport", .command, #"lsof -ti tcp:"$1" | xargs kill"#,
+             summary: "Stop whatever is blocking a port", usage: "killport 3000"),
+        Idea("Network", "headers", .command, #"curl -sI "$1""#,
+             summary: "Show the HTTP headers of a website", usage: "headers https://apple.com"),
         Idea("Network", "speedtest", .command, "networkQuality",
              summary: "Test your internet speed with Apple's built in tool"),
         Idea("Network", "weather", .command, #"curl -s "wttr.in/${1}?format=3""#,
@@ -115,9 +185,17 @@ enum Catalog {
              summary: "Pretty git history of the last 20 commits"),
         Idea("Development", "gundo", .command, "git reset --soft HEAD~1",
              summary: "Undo the last commit but keep the changes"),
+        Idea("Development", "gb", .command, "git branch --sort=-committerdate",
+             summary: "Git branches, most recently used first"),
+        Idea("Development", "art", .command, #"php artisan "$@""#,
+             summary: "Shorter Laravel artisan", usage: "art migrate", requires: "PHP and a Laravel project"),
+        Idea("Development", "dco", .command, #"docker compose "$@""#,
+             summary: "Shorter docker compose", usage: "dco up -d", requires: "Docker"),
+        Idea("Development", "nr", .command, #"npm run "$@""#,
+             summary: "Shorter npm run", usage: "nr dev", requires: "Node.js"),
     ]
 
-    static var ideaCategories: [String] {
+    static func categories(of ideas: [Idea]) -> [String] {
         var seen = Set<String>()
         return ideas.map(\.category).filter { seen.insert($0).inserted }
     }

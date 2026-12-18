@@ -8,7 +8,7 @@ struct IdeasList: View {
     @Binding var selection: Idea.ID?
 
     private func ideas(in category: String) -> [Idea] {
-        Catalog.ideas.filter {
+        store.ideas.filter {
             $0.category == category && (search.isEmpty
                 || $0.shortcut.name.localizedCaseInsensitiveContains(search)
                 || $0.summary.localizedCaseInsensitiveContains(search))
@@ -17,7 +17,7 @@ struct IdeasList: View {
 
     var body: some View {
         List(selection: $selection) {
-            ForEach(Catalog.ideaCategories, id: \.self) { category in
+            ForEach(Catalog.categories(of: store.ideas), id: \.self) { category in
                 let items = ideas(in: category)
                 if !items.isEmpty {
                     Section(category) {
@@ -46,6 +46,7 @@ struct IdeasList: View {
                 }
             }
         }
+        .onAppear { store.refreshIdeas() }
     }
 }
 

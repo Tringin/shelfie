@@ -17,16 +17,19 @@ Shortcuts you add from Ideas land in their topic's group automatically.
 
 ## Ideas
 
-Over 30 shortcuts people use all the time, sorted by topic:
+Shortcuts people use all the time, many of them inspired by popular dotfiles on GitHub, sorted by topic:
 
 | Topic | For example |
 |---|---|
-| Folders | `projects`, `downloads`, `up 2`, `mkcd new-folder` |
-| Finder | `here`, `reveal file.txt`, `showhidden`, `cleanup` |
-| Clipboard | `copypath`, `copyfile notes.txt`, `json` |
-| System | `update`, `awake`, `battery`, `flushdns` |
-| Network | `myip`, `localip`, `ports`, `whoport 3000`, `speedtest` |
-| Development | `serve`, `ll`, `gs`, `glog`, `gundo` |
+| Folders | one for every folder in your home folder, plus `up 2`, `mkcd new-folder`, `sizes`, `extract file.zip` |
+| Finder | `here`, `reveal file.txt`, `showhidden`, `hidedesktop`, `cleanup` |
+| Clipboard | `copypath`, `copyfile notes.txt`, `password`, `uuid`, `json` |
+| System | `update`, `reload`, `path`, `awake`, `battery`, `flushdns` |
+| Network | `myip`, `ports`, `whoport 3000`, `killport 3000`, `speedtest` |
+| Development | `serve`, `ll`, `gs`, `glog`, `gb`, `art`, `dco`, `nr` |
+
+The folder ideas aren't a fixed list. The app looks at the folders you actually have
+(like Projects, Developer or Code) and suggests a shortcut for each one.
 
 Click **Add** and it's yours. After that you can rename or change it however you like.
 

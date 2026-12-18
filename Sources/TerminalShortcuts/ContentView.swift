@@ -90,7 +90,7 @@ struct ContentView: View {
                                        description: Text("Pick one from the list, press ⌘N, or grab something from Ideas."))
             }
         case .ideas:
-            if let id = ideaSelection, let idea = Catalog.ideas.first(where: { $0.id == id }) {
+            if let id = ideaSelection, let idea = store.ideas.first(where: { $0.id == id }) {
                 IdeaDetail(idea: idea)
             } else {
                 ContentUnavailableView("Pick an Idea", systemImage: "lightbulb",

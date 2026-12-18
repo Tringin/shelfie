@@ -16,6 +16,7 @@ final class ShortcutStore {
     var message: String?
     var connectedShells: Set<ShellKind> = []
     var found: [FoundShortcut] = []
+    var ideas: [Idea] = Catalog.allIdeas()
 
     static let dataURL = FileManager.default
         .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -149,6 +150,10 @@ final class ShortcutStore {
 
     func rescan() {
         found = ShellScanner.scan()
+    }
+
+    func refreshIdeas() {
+        ideas = Catalog.allIdeas()
     }
 
     func importAllFound() {
