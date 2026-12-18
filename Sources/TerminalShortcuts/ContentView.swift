@@ -77,6 +77,7 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showScript) { ScriptPreview() }
+        .sheet(isPresented: $store.isCreating) { NewShortcutSheet().environment(store) }
     }
 
     @ViewBuilder private var detail: some View {
@@ -175,7 +176,7 @@ struct MyShortcutsList: View {
         }
         .toolbar {
             ToolbarItem {
-                Button { store.add() } label: { Label("New Shortcut", systemImage: "plus") }
+                Button { store.startCreating() } label: { Label("New Shortcut", systemImage: "plus") }
                     .help("New Shortcut (⌘N)")
             }
         }

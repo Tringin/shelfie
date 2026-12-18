@@ -22,7 +22,8 @@ struct ShortcutEditor: View {
                 HStack(alignment: .center, spacing: 14) {
                     ShortcutIcon(shortcut: s, size: 52)
                     VStack(alignment: .leading, spacing: 4) {
-                        TextField("Command name", text: shortcut.name, prompt: Text("e.g. code"))
+                        TextField("Command name", text: shortcut.name, prompt: Text("name"))
+                            .labelsHidden()
                             .textFieldStyle(.plain)
                             .font(.system(size: 22, weight: .semibold, design: .monospaced))
                         Text("Type this in Terminal: \(usageExample(s))")
@@ -44,19 +45,14 @@ struct ShortcutEditor: View {
                 }
             }
 
-            Section("What it does") {
-                Picker("Action", selection: shortcut.kind) {
-                    ForEach(ShortcutKind.allCases) { kind in
-                        Label(kind.title, systemImage: kind.symbol).tag(kind)
-                    }
-                }
-                .pickerStyle(.segmented)
-
+            Section {
                 switch s.kind {
                 case .openApp: appSection
                 case .goToFolder: folderSection
                 case .command: commandSection
                 }
+            } header: {
+                Label(s.kind.title, systemImage: s.kind.symbol)
             }
 
             Section("Group") {
@@ -258,7 +254,15 @@ struct ShortcutEditor: View {
         panel.prompt = "Choose Folder"
         if panel.runModal() == .OK, let url = panel.url {
             var s = shortcut.wrappedValue
+            let previousSuggestion = Catalog.commandName(for: (s.folderPath as NSString).lastPathComponent)
             s.folderPath = (url.path as NSString).abbreviatingWithTildeInPath
+            // Suggest a name from the folder if the user hasn't picked one yet.
+            if s.name.hasPrefix("shortcut") || s.name.isEmpty || s.name == previousSuggestion {
+                let suggestion = Catalog.commandName(for: url.lastPathComponent)
+                if !suggestion.isEmpty, !store.shortcuts.contains(where: { $0.id != s.id && $0.name == suggestion }) {
+                    s.name = suggestion
+                }
+            }
             shortcut.wrappedValue = s
         }
     }

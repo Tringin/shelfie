@@ -108,11 +108,11 @@ struct Shortcut: Identifiable, Codable, Hashable {
         }
     }
 
-    static func new(existing: [Shortcut]) -> Shortcut {
+    static func new(existing: [Shortcut], kind: ShortcutKind = .command) -> Shortcut {
         var n = 1
         var name = "shortcut"
         let names = Set(existing.map(\.name))
         while names.contains(name) { n += 1; name = "shortcut\(n)" }
-        return Shortcut(name: name, kind: .openApp)
+        return Shortcut(name: name, kind: kind)
     }
 }

@@ -25,10 +25,9 @@ You only do this once. Using bash or fish too? Connect them in **Settings** (⌘
 
 ## Your first shortcut
 
-1. Press **⌘N**
-2. Give it a name, for example `projects`
-3. Pick **Go to Folder** and choose your projects folder
-4. Open a new terminal tab and type `projects`
+1. Press **⌘N** and choose **Go to Folder**
+2. Click **Choose…** and pick your projects folder. The name `projects` is filled in for you
+3. Open a new terminal tab and type `projects`
 
 You're in your projects folder. That's it.
 

@@ -20,7 +20,7 @@ struct TerminalShortcutsApp: App {
         .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("New Shortcut") { store.add() }
+                Button("New Shortcut…") { store.startCreating() }
                     .keyboardShortcut("n")
                 Button("Duplicate Shortcut") {
                     if let id = store.selection { store.duplicate(id) }
@@ -80,7 +80,7 @@ struct MenuBarContent: View {
             .keyboardShortcut("o")
         Button("New Shortcut…") {
             show()
-            store.add()
+            store.startCreating()
         }
         SettingsLink { Text("Settings…") }
             .keyboardShortcut(",")

@@ -9,6 +9,8 @@ final class ShortcutStore {
     }
     var selection: Shortcut.ID?
     var section: AppSection = .mine
+    /// Shows the sheet that asks what a new shortcut should do.
+    var isCreating = false
     var lastError: String?
     var syntaxError: String?
     var message: String?
@@ -43,6 +45,16 @@ final class ShortcutStore {
     func update(_ shortcut: Shortcut) {
         guard let i = shortcuts.firstIndex(where: { $0.id == shortcut.id }) else { return }
         if shortcuts[i] != shortcut { shortcuts[i] = shortcut }
+    }
+
+    /// Opens the "New Shortcut" sheet.
+    func startCreating() {
+        section = .mine
+        isCreating = true
+    }
+
+    func add(kind: ShortcutKind) {
+        add(Shortcut.new(existing: shortcuts, kind: kind))
     }
 
     func add(_ shortcut: Shortcut? = nil) {

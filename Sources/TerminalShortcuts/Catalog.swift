@@ -29,6 +29,14 @@ struct Idea: Identifiable, Hashable {
 enum Catalog {
     static let finderPath = "/System/Library/CoreServices/Finder.app"
 
+    /// Turns a folder name like "My Projects" into a command name like "my-projects".
+    static func commandName(for folder: String) -> String {
+        let lowered = folder.lowercased().replacingOccurrences(of: " ", with: "-")
+        var name = String(lowered.filter { ($0.isASCII && $0.isLetter) || $0.isNumber || "-_.".contains($0) })
+        while let first = name.first, !(first.isASCII && first.isLetter) { name.removeFirst() }
+        return name
+    }
+
     static let ideas: [Idea] = [
         // Folders
         Idea("Folders", "projects", .goToFolder, "~/Projects", summary: "Jump into your projects folder"),

@@ -1,6 +1,6 @@
 # Shortcut types
 
-There are three kinds. Pick one in the editor under **What it does**.
+There are three kinds. You pick one when you create a shortcut with **⌘N** or **+**.
 
 ## Open in App
 
