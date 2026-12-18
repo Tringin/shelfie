@@ -4,6 +4,9 @@ import Observation
 @MainActor
 @Observable
 final class ShortcutStore {
+    /// One store for the whole app, shared by the window, the menu bar and the Shortcuts actions.
+    static let shared = ShortcutStore()
+
     var shortcuts: [Shortcut] = [] {
         didSet { scheduleSave() }
     }
@@ -261,6 +264,8 @@ final class ShortcutStore {
             }
             syntaxError = errors.isEmpty ? nil : errors.joined(separator: "\n")
             lastError = nil
+            // Let Spotlight, Siri and the Shortcuts app know the list of shortcuts changed.
+            TerminalShortcutsPhrases.updateAppShortcutParameters()
         } catch {
             lastError = "Saving failed: \(error.localizedDescription)"
         }

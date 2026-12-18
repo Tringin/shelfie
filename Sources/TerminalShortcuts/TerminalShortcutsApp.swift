@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct TerminalShortcutsApp: App {
-    @State private var store = ShortcutStore()
+    @State private var store = ShortcutStore.shared
     @AppStorage(Prefs.showInMenuBar) private var showInMenuBar = false
 
     init() {

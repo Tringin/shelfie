@@ -9,7 +9,8 @@ see all of them at a glance and never wonder again how you set one up.
 
 1. [Getting started](getting-started.md): install the app and make your first shortcut
 2. [The app](the-app.md): the four tabs, the menu bar and settings
-3. [Shortcut types](shortcut-types.md): open in an app, go to a folder, run a command
-4. [How it works](how-it-works.md): what the app writes and where
-5. [FAQ](faq.md): reloading, uninstalling, troubleshooting
-6. [Contributing](contributing.md): build from source and help out
+3. [Shortcuts, Spotlight and Siri](shortcuts-app.md): run your shortcuts anywhere and mix them with AI
+4. [Shortcut types](shortcut-types.md): open in an app, go to a folder, run a command
+5. [How it works](how-it-works.md): what the app writes and where
+6. [FAQ](faq.md): reloading, uninstalling, troubleshooting
+7. [Contributing](contributing.md): build from source and help out

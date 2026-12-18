@@ -81,4 +81,4 @@ Open with ⌘,
 * **Menu bar:** show the menu bar icon, choose what a click does, hide the Dock icon
 * **Your shortcuts:** export them to a file, import them on another Mac
 
-Next: [Shortcut types](shortcut-types.md)
+Next: [Shortcuts, Spotlight and Siri](shortcuts-app.md)

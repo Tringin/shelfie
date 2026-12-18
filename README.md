@@ -24,6 +24,9 @@ The app has four tabs:
 * **Terminal Basics**, a cheat sheet for everyday commands like `ls` and `cd`, Mac only commands and keyboard tricks
 * **Found in Shell**, which finds the aliases you already have so you can bring them in
 
+Your shortcuts also show up in Apple's **Shortcuts** app, Spotlight and Siri. Run them without a terminal,
+put them on a hotkey, or pass their output to Apple Intelligence. [See how](docs/shortcuts-app.md)
+
 Sort your shortcuts into groups, run them right from the menu bar, use them in zsh, bash and fish, and export them to another Mac.
 
 A few ideas of what you can make:

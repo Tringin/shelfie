@@ -10,7 +10,10 @@ swift run           # run while developing
 ./build.sh install  # build and copy to ~/Applications
 ```
 
-No Xcode project needed, the Command Line Tools are enough.
+With Xcode installed, `build.sh` builds `TerminalShortcuts.xcodeproj`, which also registers the
+actions for the Shortcuts app, Spotlight and Siri. You can open that project in Xcode too.
+With only the Command Line Tools it builds the Swift package instead: the app works the same,
+just without those actions. Both use the same files in `Sources/TerminalShortcuts`.
 
 ## Where things are
 
@@ -28,6 +31,7 @@ No Xcode project needed, the Command Line Tools are enough.
 | `ShellIntegration.swift` | Connects and disconnects zsh, bash and fish |
 | `SettingsView.swift` | Settings window |
 | `Runner.swift` | Runs shortcuts in Terminal or iTerm |
+| `ShortcutsActions.swift` | The actions for the Shortcuts app, Spotlight and Siri |
 
 All in `Sources/TerminalShortcuts/`.
 
