@@ -119,6 +119,30 @@ struct Shortcut: Identifiable, Codable, Hashable {
 
 /// Reads the saved shortcuts file so one bad entry can't take all the others with it.
 enum ShortcutFile {
+    /// What was found at the place the shortcuts are saved.
+    enum Contents: Equatable {
+        /// No file yet: a first launch.
+        case missing
+        /// The shortcuts that could be read, and how many entries were skipped.
+        case shortcuts([Shortcut], skipped: Int)
+        /// A file is there but it can't be opened or isn't a list of shortcuts.
+        case unreadable
+    }
+
+    /// Reads the saved file. A file that exists but can't be opened is never mistaken for a missing one.
+    static func read(_ url: URL) -> Contents {
+        guard FileManager.default.fileExists(atPath: url.path) else { return .missing }
+        guard let data = try? Data(contentsOf: url), let result = decode(data) else { return .unreadable }
+        return .shortcuts(result.shortcuts, skipped: result.skipped)
+    }
+
+    /// Whether a save may replace the file on disk. After a failed read the file is only replaced once the user
+    /// changed something, and never when no backup of it could be made.
+    static func maySave(readFailed: Bool, backedUp: Bool, userChanged: Bool) -> Bool {
+        guard readFailed else { return true }
+        return backedUp && userChanged
+    }
+
     /// The entries that could be read and how many were skipped. Nil when the file isn't a list of shortcuts at all.
     static func decode(_ data: Data) -> (shortcuts: [Shortcut], skipped: Int)? {
         guard let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return nil }
@@ -127,14 +151,24 @@ enum ShortcutFile {
     }
 
     /// Copies the file next to itself, so a file Shelfie can't fully read is never lost. Returns the copy.
+    /// An earlier copy with the same content is reused, so a file that stays broken doesn't add a copy on every launch.
     @discardableResult
     static func backUp(_ url: URL, date: Date = Date()) throws -> URL {
+        let fm = FileManager.default
+        let original = try Data(contentsOf: url)
+        let folder = url.deletingLastPathComponent()
+        let earlier = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        if let same = earlier.first(where: {
+            $0.lastPathComponent.hasPrefix(url.lastPathComponent + ".corrupt-") && (try? Data(contentsOf: $0)) == original
+        }) {
+            return same
+        }
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US_POSIX")
         format.dateFormat = "yyyyMMdd-HHmmss"
         let copy = url.appendingPathExtension("corrupt-\(format.string(from: date))")
-        if !FileManager.default.fileExists(atPath: copy.path) {
-            try FileManager.default.copyItem(at: url, to: copy)
+        if !fm.fileExists(atPath: copy.path) {
+            try fm.copyItem(at: url, to: copy)
         }
         return copy
     }

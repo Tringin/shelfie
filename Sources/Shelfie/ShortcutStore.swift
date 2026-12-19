@@ -35,6 +35,11 @@ final class ShortcutStore {
     @ObservationIgnored private var loading = false
     /// True when the saved file couldn't be read and couldn't be backed up either. Then saving would lose it.
     @ObservationIgnored private var saveBlocked = false
+    /// True when the saved file couldn't be fully read. Then Shelfie leaves the file and the shell scripts alone
+    /// until the user changes something: no save on launch, on quit, when connecting a shell or running a shortcut.
+    @ObservationIgnored private var readFailed = false
+    /// True once the user changed something since launch.
+    @ObservationIgnored private var userChanged = false
 
     init() {
         let migrated = Migration.run()
@@ -45,8 +50,7 @@ final class ShortcutStore {
         if migrated {
             saveNow()
             Migration.removeOldScript()
-        } else if loadError == nil,
-                  (try? String(contentsOf: ShellKind.posixScriptURL, encoding: .utf8)) != generatedScript {
+        } else if (try? String(contentsOf: ShellKind.posixScriptURL, encoding: .utf8)) != generatedScript {
             // A new version of Shelfie may write the file a little differently: refresh it on launch.
             saveNow()
         }
@@ -240,17 +244,15 @@ final class ShortcutStore {
     private func load() {
         loading = true
         defer { loading = false }
-        guard let data = try? Data(contentsOf: Self.dataURL) else {
+        switch ShortcutFile.read(Self.dataURL) {
+        case .missing:
             shortcuts = Self.starterShortcuts()
-            selection = shortcuts.first?.id
-            return
-        }
-        if let result = ShortcutFile.decode(data) {
-            shortcuts = result.shortcuts
-            if result.skipped > 0 {
-                keepCopyOfUnreadableFile("\(result.skipped) saved shortcut\(result.skipped == 1 ? "" : "s") could not be read.")
+        case .shortcuts(let saved, let skipped):
+            shortcuts = saved
+            if skipped > 0 {
+                keepCopyOfUnreadableFile("\(skipped) saved shortcut\(skipped == 1 ? "" : "s") could not be read.")
             }
-        } else {
+        case .unreadable:
             keepCopyOfUnreadableFile("Could not read your saved shortcuts.")
         }
         selection = shortcuts.first?.id
@@ -258,6 +260,7 @@ final class ShortcutStore {
 
     /// Backs up a file that couldn't be fully read before anything is saved over it.
     private func keepCopyOfUnreadableFile(_ problem: String) {
+        readFailed = true
         do {
             let copy = try ShortcutFile.backUp(Self.dataURL)
             loadError = "\(problem) The original file is saved at \((copy.path as NSString).abbreviatingWithTildeInPath)."
@@ -269,6 +272,7 @@ final class ShortcutStore {
 
     private func scheduleSave() {
         guard !loading else { return }
+        userChanged = true
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(300))
@@ -279,7 +283,7 @@ final class ShortcutStore {
 
     func saveNow() {
         saveTask?.cancel()
-        guard !saveBlocked else { return }
+        guard ShortcutFile.maySave(readFailed: readFailed, backedUp: !saveBlocked, userChanged: userChanged) else { return }
         do {
             try FileManager.default.createDirectory(
                 at: Self.dataURL.deletingLastPathComponent(), withIntermediateDirectories: true)
