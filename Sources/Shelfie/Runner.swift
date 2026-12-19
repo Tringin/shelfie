@@ -69,11 +69,14 @@ enum Runner {
 
         case .goToFolder:
             let path = (shortcut.folderPath as NSString).expandingTildeInPath
-            guard FileManager.default.fileExists(atPath: path), let app = TerminalApp.current.url else {
-                return fail("The folder for “\(shortcut.name)” doesn't exist.", store)
+            let terminal = TerminalApp.current
+            let app = terminal.url
+            if let problem = folderProblem(shortcut, folderExists: FileManager.default.fileExists(atPath: path),
+                                           terminal: terminal, terminalFound: app != nil) {
+                return fail(problem, store)
             }
             let folder = URL(fileURLWithPath: path)
-            if shortcut.folderAction != .finder {
+            if shortcut.folderAction != .finder, let app {
                 NSWorkspace.shared.open([folder], withApplicationAt: app,
                                         configuration: NSWorkspace.OpenConfiguration())
             }
@@ -90,6 +93,19 @@ enum Runner {
             store.saveNow() // make sure the new window loads the latest version
             runInTerminal(text, store: store)
         }
+    }
+
+    /// What stops a folder shortcut from running, or nil if nothing does.
+    /// The terminal app only matters when the folder opens in it, not for Finder only.
+    nonisolated static func folderProblem(_ shortcut: Shortcut, folderExists: Bool,
+                                          terminal: TerminalApp, terminalFound: Bool) -> String? {
+        if !folderExists {
+            return "The folder for “\(shortcut.name)” doesn't exist."
+        }
+        if shortcut.folderAction != .finder && !terminalFound {
+            return "\(terminal.title) can't be found."
+        }
+        return nil
     }
 
     static func runInTerminal(_ command: String, store: ShortcutStore) {
