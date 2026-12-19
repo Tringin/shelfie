@@ -155,7 +155,7 @@ final class ShortcutStore {
         return "\(base)\(n)"
     }
 
-    var generatedScript: String { ShellGenerator.script(for: shortcuts) }
+    var generatedScript: String { ShellGenerator.script(for: shortcuts, forBash: connectedShells.contains(.bash)) }
     var generatedFishScript: String { ShellGenerator.fishScript(for: shortcuts) }
 
     // MARK: - Ideas and found shortcuts
@@ -316,6 +316,7 @@ final class ShortcutStore {
         do {
             try shell.disconnect()
             refreshConnections()
+            saveNow() // without bash, commands that only work in zsh go back into the file
             flash("Disconnected from \(shell.title)")
         } catch {
             lastError = "Could not disconnect \(shell.title): \(error.localizedDescription)"

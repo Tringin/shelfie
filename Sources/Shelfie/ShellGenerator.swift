@@ -52,15 +52,25 @@ enum ShellGenerator {
             return .error("Enter a command.")
         default: break
         }
-        // Check the command on its own: inside the function, a stray "}" could close it early and still parse.
-        if s.kind == .command, let problem = syntaxProblem(in: s.command) {
-            return .error("The command has a syntax error: \(problem)")
+        if s.kind == .command {
+            // Check the command on its own: inside the function, a stray "}" could close it early and still parse.
+            if let problem = syntaxProblem(in: s.command) {
+                return .error("The command has a syntax error: \(problem)")
+            }
+            // Then the whole function, as it goes into the file: an unfinished heredoc parses on its own,
+            // but would swallow the rest of the file.
+            if let problem = syntaxProblem(in: function(for: s)) {
+                return .error("The command has a syntax error: \(problem)")
+            }
         }
         if let dir = pathDirs.first(where: { FileManager.default.isExecutableFile(atPath: "\($0)/\(name)") }) {
             return .warning("This overrides the existing command \(dir)/\(name).")
         }
         if s.kind == .openApp, !FileManager.default.fileExists(atPath: s.appPath) {
             return .warning("The app at \(s.appPath) no longer exists.")
+        }
+        if !worksInBash(s) {
+            return .warning("This command only works in zsh. While bash is connected, it's left out of the shortcuts file.")
         }
         return .ok
     }
@@ -103,19 +113,22 @@ enum ShellGenerator {
             case .both: lines += ["  cd \(quote(s.folderPath)) || return", "  _shelfie_open ."]
             }
         case .command:
+            // Not indented: a heredoc's closing word must stay at the start of its line.
             lines += s.command
                 .split(separator: "\n", omittingEmptySubsequences: false)
-                .map { "  \($0)" }
+                .map(String.init)
         }
         lines.append("}")
         return lines.joined(separator: "\n")
     }
 
     /// Enabled, valid shortcuts with unique names, sorted so each group stays together.
-    static func usable(_ shortcuts: [Shortcut]) -> [Shortcut] {
+    /// With `forBash`, shortcuts whose command only works in zsh are left out, so bash can still load the file.
+    static func usable(_ shortcuts: [Shortcut], forBash: Bool = false) -> [Shortcut] {
         var seen = Set<String>()
         let valid = shortcuts.filter { s in
-            s.isEnabled && !validate(s, among: shortcuts).isError && seen.insert(s.name).inserted
+            s.isEnabled && !validate(s, among: shortcuts).isError && (!forBash || worksInBash(s))
+                && seen.insert(s.name).inserted
         }
         let order = groupOrder(of: shortcuts)
         return valid.enumerated().sorted { a, b in
@@ -131,10 +144,10 @@ enum ShellGenerator {
         return order
     }
 
-    private static func assemble(_ header: String, _ shortcuts: [Shortcut], _ make: (Shortcut) -> String) -> String {
+    private static func assemble(_ header: String, _ usable: [Shortcut], _ make: (Shortcut) -> String) -> String {
         var parts = [header]
         var currentGroup = ""
-        for s in usable(shortcuts) {
+        for s in usable {
             if s.group != currentGroup, !s.group.isEmpty {
                 parts.append("# \(s.group.replacingOccurrences(of: "\n", with: " "))\n# " + String(repeating: "=", count: 40))
             }
@@ -162,8 +175,9 @@ enum ShellGenerator {
     }
     """
 
-    static func script(for shortcuts: [Shortcut]) -> String {
-        assemble(header + "\n\n" + openHelper, shortcuts, function(for:))
+    /// The zsh and bash file. With `forBash`, commands that only work in zsh are left out.
+    static func script(for shortcuts: [Shortcut], forBash: Bool = false) -> String {
+        assemble(header + "\n\n" + openHelper, usable(shortcuts, forBash: forBash), function(for:))
     }
 
     // MARK: - fish
@@ -211,24 +225,29 @@ enum ShellGenerator {
     }
 
     static func fishScript(for shortcuts: [Shortcut]) -> String {
-        assemble(fishHeader, shortcuts, fishFunction(for:))
+        assemble(fishHeader, usable(shortcuts), fishFunction(for:))
     }
 
     // MARK: - Syntax check
 
     private static let syntaxCache = SyntaxCache()
 
-    /// Checks one shortcut's command with zsh, so a typo leaves out only that shortcut.
-    /// Commands are written in zsh syntax. Bash is still checked on the whole file when it's connected.
-    /// Results are cached by text, so each version is checked once.
-    static func syntaxProblem(in code: String) -> String? {
-        if let cached = syntaxCache[code] { return cached }
+    /// Checks code with one shell, so a typo leaves out only that shortcut.
+    /// Commands are written in zsh syntax. Results are cached by shell and text, so each version is checked once.
+    static func syntaxProblem(in code: String, shell: String = "/bin/zsh") -> String? {
+        let key = shell + "\u{0}" + code
+        if let cached = syntaxCache[key] { return cached }
         // "zsh: parse error near `}'" -> "parse error near `}'"
-        let problem = syntaxCheck(code, shell: "/bin/zsh")?
+        let problem = syntaxCheck(code, shell: shell)?
             .split(separator: "\n").first.map(String.init)?
-            .replacingOccurrences(of: #"^zsh: "#, with: "", options: .regularExpression)
-        syntaxCache[code] = .some(problem)
+            .replacingOccurrences(of: #"^[a-z]+: "#, with: "", options: .regularExpression)
+        syntaxCache[key] = .some(problem)
         return problem
+    }
+
+    /// Whether bash can read the shortcut's function. Zsh only syntax, like `ls *(.)`, can't go into a file bash loads.
+    static func worksInBash(_ s: Shortcut) -> Bool {
+        s.kind != .command || syntaxProblem(in: function(for: s), shell: "/bin/bash") == nil
     }
 
     /// Thread safe, because validation also runs from the Shortcuts actions and tests.
