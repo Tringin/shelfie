@@ -322,6 +322,11 @@ final class ShortcutStore {
     }
 
     func connect(_ shell: ShellKind) {
+        // Connecting fish writes the generated file right away. After a failed read that would be a reduced list.
+        if shell == .fish, !ShortcutFile.maySave(readFailed: readFailed, backedUp: !saveBlocked, userChanged: userChanged) {
+            lastError = "Could not connect fish: your saved shortcuts couldn't be read. Change a shortcut or fix the file first."
+            return
+        }
         do {
             try shell.connect(fishScript: generatedFishScript)
             refreshConnections()
