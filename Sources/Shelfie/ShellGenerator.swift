@@ -61,6 +61,11 @@ enum ShellGenerator {
         return .ok
     }
 
+    /// The path of an installed command with this name, like /usr/bin/git, or nil.
+    static func existingCommand(named name: String) -> String? {
+        pathDirs.map { "\($0)/\(name)" }.first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+
     /// Shell-quotes a string in double quotes.
     static func quote(_ s: String) -> String {
         if s.hasPrefix("~/") { return "\"$HOME\"/" + quote(String(s.dropFirst(2))) }

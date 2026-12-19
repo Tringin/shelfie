@@ -116,3 +116,50 @@ struct Shortcut: Identifiable, Codable, Hashable {
         return Shortcut(name: name, kind: kind)
     }
 }
+
+/// What importing a file would add. Worked out before anything changes, so the user can confirm it first:
+/// imported shortcuts go live in every new terminal and can replace commands like git or ssh.
+struct ImportPlan {
+    /// New shortcuts, renamed where the name is taken by a different shortcut.
+    var toAdd: [Shortcut] = []
+    /// Shortcuts that are already there with the same name and action.
+    var skipped = 0
+    /// Names that would replace a command installed on this Mac.
+    var overrides: [String] = []
+
+    init(incoming: [Shortcut], existing: [Shortcut]) {
+        var all = existing
+        var names = Set(existing.map(\.name))
+        for var s in incoming {
+            if let same = all.first(where: { $0.name == s.name }), same.sameAction(as: s) {
+                skipped += 1
+                continue
+            }
+            s.id = UUID()
+            if names.contains(s.name) {
+                var n = 2
+                while names.contains("\(s.name)\(n)") { n += 1 }
+                s.name = "\(s.name)\(n)"
+            }
+            names.insert(s.name)
+            all.append(s)
+            toAdd.append(s)
+        }
+        overrides = toAdd.map(\.name).filter { ShellGenerator.existingCommand(named: $0) != nil }
+    }
+
+    /// The text for the confirmation: each name with what it does, and a warning for replaced commands.
+    func summary(limit: Int = 12) -> String {
+        var lines = toAdd.prefix(limit).map { "\($0.name): \($0.subtitle)" }
+        if toAdd.count > limit { lines.append("and \(toAdd.count - limit) more") }
+        var text = lines.joined(separator: "\n")
+        if !overrides.isEmpty {
+            text += "\n\nThese replace commands already on this Mac: \(overrides.joined(separator: ", "))."
+        }
+        if skipped > 0 {
+            text += "\n\n\(skipped) already there will be skipped."
+        }
+        text += "\n\nImported shortcuts work in every new terminal."
+        return text
+    }
+}

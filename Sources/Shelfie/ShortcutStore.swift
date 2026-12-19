@@ -203,7 +203,8 @@ final class ShortcutStore {
         }
     }
 
-    func importFile(at url: URL) {
+    /// Reads a file and works out what importing it would add, without changing anything yet.
+    func prepareImport(from url: URL) -> ImportPlan? {
         do {
             let data = try Data(contentsOf: url)
             let incoming: [Shortcut]
@@ -212,22 +213,17 @@ final class ShortcutStore {
             } else {
                 incoming = try JSONDecoder().decode([Shortcut].self, from: data)
             }
-            var added = 0, skipped = 0
-            for s in incoming {
-                if let existing = shortcuts.first(where: { $0.name == s.name }) {
-                    if existing.sameAction(as: s) { skipped += 1; continue }
-                    var renamed = s
-                    renamed.name = uniqueName(s.name)
-                    adopt(renamed, select: false)
-                } else {
-                    adopt(s, select: false)
-                }
-                added += 1
-            }
-            flash("Imported \(added), skipped \(skipped) already there")
+            return ImportPlan(incoming: incoming, existing: shortcuts)
         } catch {
             lastError = "Import failed: this doesn't look like a Shelfie file."
+            return nil
         }
+    }
+
+    /// Adds the shortcuts of a plan the user confirmed.
+    func apply(_ plan: ImportPlan) {
+        shortcuts.append(contentsOf: plan.toAdd.filter { !hasShortcut(named: $0.name) })
+        flash("Imported \(plan.toAdd.count), skipped \(plan.skipped) already there")
     }
 
     // MARK: - Persistence
