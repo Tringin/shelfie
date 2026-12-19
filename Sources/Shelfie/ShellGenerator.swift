@@ -215,18 +215,29 @@ enum ShellGenerator {
     /// Runs `<shell> -n` on the script. Returns the error output, or nil if the syntax is fine.
     static func syntaxCheck(_ script: String, shell: String = "/bin/zsh") -> String? {
         guard FileManager.default.isExecutableFile(atPath: shell) else { return nil }
+        // The script goes through a temporary file, not stdin: a big script would fill the pipe
+        // and hang, and a shell that quits early would make the write crash the app.
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("shelfie-check-\(UUID().uuidString).sh")
+        do { try Data(script.utf8).write(to: file) } catch { return nil }
+        defer { try? FileManager.default.removeItem(at: file) }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: shell)
-        process.arguments = ["-n"]
-        let input = Pipe(), errPipe = Pipe()
-        process.standardInput = input
+        process.arguments = ["-n", file.path]
+        let errPipe = Pipe()
+        process.standardInput = FileHandle.nullDevice
         process.standardError = errPipe
         process.standardOutput = FileHandle.nullDevice
         do { try process.run() } catch { return nil }
-        input.fileHandleForWriting.write(Data(script.utf8))
-        try? input.fileHandleForWriting.close()
+        // Read all errors before waiting, so a lot of output can't fill the pipe and hang.
+        let data = errPipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        let err = String(decoding: errPipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        // Leave the temporary file's path out: "<file>:3: parse error" reads "line 3: parse error",
+        // "<file>: line 2: ..." reads "line 2: ...".
+        let err = String(decoding: data, as: UTF8.self)
+            .replacingOccurrences(of: file.path + ": ", with: "")
+            .replacingOccurrences(of: file.path + ":", with: "line ")
+            .replacingOccurrences(of: file.path, with: "script")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return process.terminationStatus == 0 ? nil : (err.isEmpty ? "Syntax error" : err)
     }
