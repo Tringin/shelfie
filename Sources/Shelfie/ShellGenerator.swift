@@ -43,8 +43,9 @@ enum ShellGenerator {
             return .error("“\(name)” is a shell keyword or essential command.")
         }
         // Only a later shortcut with the same name is a duplicate, so the first one keeps working.
+        // A turned off one doesn't count: it isn't in the shell, so its name is free.
         let index = all.firstIndex(where: { $0.id == s.id }) ?? all.endIndex
-        if all[..<index].contains(where: { $0.name == name }) {
+        if all[..<index].contains(where: { $0.isEnabled && $0.name == name }) {
             return .error("Another shortcut is already called “\(name)”.")
         }
         switch s.kind {
