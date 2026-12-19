@@ -82,13 +82,13 @@ enum Runner {
             }
 
         case .command:
-            // If a shell is connected, type the shortcut's name so it runs exactly like you'd type it.
-            // Otherwise type the command itself. Also when the saved file couldn't be read: then the shell
-            // file isn't rewritten and could still hold an older version of this shortcut.
-            let usable = !store.connectedShells.isEmpty && store.scriptsAreCurrent && shortcut.isEnabled
+            // Save first so the new window loads the latest version. If a shell is connected and the shell file
+            // was written, type the shortcut's name so it runs exactly like you'd type it. Otherwise type the
+            // command itself: a file that wasn't written (failed read, disk error) could hold an older version.
+            let written = store.saveNow()
+            let usable = !store.connectedShells.isEmpty && written && shortcut.isEnabled
                 && !ShellGenerator.validate(shortcut, among: store.shortcuts).isError
             let text = usable ? shortcut.name : shortcut.command
-            store.saveNow() // make sure the new window loads the latest version
             runInTerminal(text, store: store)
         }
     }
