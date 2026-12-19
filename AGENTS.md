@@ -17,7 +17,7 @@ Shelfie is a macOS 14+ SwiftUI app (Swift package, no dependencies). It saves th
 4. One logical change per commit. Format: `type(scope): summary` in lowercase, for example `fix(app): …`, `feat(script): …`, `test: …`, `docs: …`, `build: …`. Scopes in use: `app`, `script`, `basics`, `ideas`, `editor`, `shortcuts`, `site`. Add a short body in plain words that explains why.
 5. Stage files by name. Never commit `build/`, `dist/`, `.build/` or screenshots.
 6. Open a PR with `Closes #<n>`, what changed and the `swift test` result.
-7. Only the owner merges and releases. Don't touch `release.sh`, `Casks/` or version numbers.
+7. Maintainers merge their own PRs once `swift test` passes and review comments are handled. Only the owner releases. Don't touch `release.sh`, `Casks/` or version numbers.
 
 ## Skills
 
