@@ -40,13 +40,11 @@ enum Migration {
             let url = shell.configURL
             guard let content = try? String(contentsOf: url, encoding: .utf8),
                   content.contains(oldSourceLine) else { continue }
-            let backup = url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent + ".shelfie-backup")
-            try? fm.removeItem(at: backup)
-            try? fm.copyItem(at: url, to: backup)
+            try? ShellKind.backUpOnce(url)
             let updated = content.components(separatedBy: "\n").map { line in
                 line == oldMarker ? ShellKind.marker : line == oldSourceLine ? ShellKind.sourceLine : line
             }.joined(separator: "\n")
-            if (try? updated.write(to: url, atomically: true, encoding: .utf8)) != nil { moved = true }
+            if (try? ShellKind.writeConfig(updated, to: url)) != nil { moved = true }
         }
 
         // fish: the file itself is the connection, so just move it
