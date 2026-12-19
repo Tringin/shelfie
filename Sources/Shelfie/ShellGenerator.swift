@@ -42,7 +42,9 @@ enum ShellGenerator {
         if reservedWords.contains(name) {
             return .error("“\(name)” is a shell keyword or essential command.")
         }
-        if all.contains(where: { $0.id != s.id && $0.name == name }) {
+        // Only a later shortcut with the same name is a duplicate, so the first one keeps working.
+        let index = all.firstIndex(where: { $0.id == s.id }) ?? all.endIndex
+        if all[..<index].contains(where: { $0.name == name }) {
             return .error("Another shortcut is already called “\(name)”.")
         }
         switch s.kind {
@@ -122,7 +124,7 @@ enum ShellGenerator {
         return lines.joined(separator: "\n")
     }
 
-    /// Enabled, valid shortcuts with unique names, sorted so each group stays together.
+    /// Enabled, valid shortcuts with unique names (the first one with a name wins), sorted so each group stays together.
     /// With `forBash`, shortcuts whose command only works in zsh are left out, so bash can still load the file.
     static func usable(_ shortcuts: [Shortcut], forBash: Bool = false) -> [Shortcut] {
         var seen = Set<String>()
