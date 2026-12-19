@@ -33,6 +33,8 @@ final class ShortcutStore {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var messageTask: Task<Void, Never>?
     @ObservationIgnored private var loading = false
+    /// False for stores made in tests, so they never touch the real files.
+    @ObservationIgnored private var persists = true
     /// True when the saved file couldn't be read and couldn't be backed up either. Then saving would lose it.
     @ObservationIgnored private var saveBlocked = false
     /// True when the saved file couldn't be fully read. Then Shelfie leaves the file and the shell scripts alone
@@ -59,6 +61,12 @@ final class ShortcutStore {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.saveNow() }
         }
+    }
+
+    /// A store that only lives in memory: it doesn't load, save or scan anything. For tests.
+    init(inMemory shortcuts: [Shortcut]) {
+        persists = false
+        self.shortcuts = shortcuts
     }
 
     func loadInstalledCommands() {
@@ -104,12 +112,29 @@ final class ShortcutStore {
         add(copy)
     }
 
-    func delete(_ id: Shortcut.ID) {
+    /// Deletes the shortcut. With an undo manager, Edit > Undo puts it back.
+    func delete(_ id: Shortcut.ID, undoManager: UndoManager? = nil) {
         guard let i = shortcuts.firstIndex(where: { $0.id == id }) else { return }
-        shortcuts.remove(at: i)
+        let removed = shortcuts.remove(at: i)
         if selection == id {
             selection = shortcuts.indices.contains(i) ? shortcuts[i].id : shortcuts.last?.id
         }
+        undoManager?.registerUndo(withTarget: self) { [weak undoManager] store in
+            MainActor.assumeIsolated { store.restore(removed, at: i, undoManager: undoManager) }
+        }
+        undoManager?.setActionName("Delete Shortcut")
+    }
+
+    /// Puts a deleted shortcut back at its old place and selects it. Redo deletes it again.
+    func restore(_ shortcut: Shortcut, at index: Int, undoManager: UndoManager? = nil) {
+        guard binding(for: shortcut.id) == nil else { return }
+        shortcuts.insert(shortcut, at: min(index, shortcuts.count))
+        section = .mine
+        selection = shortcut.id
+        undoManager?.registerUndo(withTarget: self) { [weak undoManager] store in
+            MainActor.assumeIsolated { store.delete(shortcut.id, undoManager: undoManager) }
+        }
+        undoManager?.setActionName("Delete Shortcut")
     }
 
     func move(from source: IndexSet, to destination: Int) {
@@ -271,7 +296,7 @@ final class ShortcutStore {
     }
 
     private func scheduleSave() {
-        guard !loading else { return }
+        guard !loading, persists else { return }
         userChanged = true
         saveTask?.cancel()
         saveTask = Task { [weak self] in
@@ -286,6 +311,7 @@ final class ShortcutStore {
     @discardableResult
     func saveNow() -> Bool {
         saveTask?.cancel()
+        guard persists else { return false }
         guard ShortcutFile.maySave(readFailed: readFailed, backedUp: !saveBlocked, userChanged: userChanged) else { return false }
         do {
             try FileManager.default.createDirectory(
