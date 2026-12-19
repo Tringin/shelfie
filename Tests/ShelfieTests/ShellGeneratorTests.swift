@@ -61,6 +61,30 @@ final class ShellGeneratorTests: XCTestCase {
         XCTAssertNil(ShellGenerator.syntaxCheck(script, shell: fish))
     }
 
+    func testBrokenCommandIsLeftOutAndTheRestStillLoads() throws {
+        let good = Shortcut(name: "hello", kind: .command, command: "echo hello")
+        let bad = Shortcut(name: "broken", kind: .command, command: "echo \"hi")
+        XCTAssertTrue(ShellGenerator.validate(bad, among: [good, bad]).isError)
+
+        let script = ShellGenerator.script(for: [good, bad])
+        XCTAssertFalse(script.contains("broken()"))
+        for shell in shells {
+            XCTAssertNil(ShellGenerator.syntaxCheck(script, shell: shell), "\(shell) rejects the script")
+            XCTAssertEqual(try run(script, "hello", shell: shell), "hello")
+        }
+    }
+
+    func testStrayBraceCantRunCodeWhenTheShellStarts() throws {
+        // Inside the function this still parses, but the middle line would run on every shell start.
+        let sneaky = Shortcut(name: "sneaky", kind: .command, command: "}\necho started\nother() {")
+        XCTAssertTrue(ShellGenerator.validate(sneaky, among: [sneaky]).isError)
+
+        let script = ShellGenerator.script(for: [sneaky])
+        for shell in shells {
+            XCTAssertEqual(try run(script, "true", shell: shell), "", "\(shell) ran code while loading")
+        }
+    }
+
     // MARK: - Behaviour
 
     func testGoToFolderHandlesSpacesQuotesAndDollarSigns() throws {
