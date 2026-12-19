@@ -46,9 +46,11 @@ final class ShellGeneratorTests: XCTestCase {
     }
 
     func testBigScriptDoesNotHang() {
-        // Far bigger than a pipe's 64 KB buffer.
-        let commands = (0..<3000).map { Shortcut(name: "cmd\($0)", kind: .command, command: "echo \"number \($0) of many\"") }
-        let script = ShellGenerator.script(for: commands)
+        // Far bigger than a pipe's 64 KB buffer. The functions are joined directly instead of going
+        // through script(for:), so validating 3000 shortcuts doesn't slow this test down.
+        let script = (0..<3000).map {
+            ShellGenerator.function(for: Shortcut(name: "cmd\($0)", kind: .command, command: "echo \"number \($0) of many\""))
+        }.joined(separator: "\n\n")
         XCTAssertGreaterThan(script.utf8.count, 200_000)
         for shell in shells {
             XCTAssertNil(ShellGenerator.syntaxCheck(script, shell: shell), "\(shell) rejects the big script")
