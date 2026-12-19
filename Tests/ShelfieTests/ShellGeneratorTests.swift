@@ -248,6 +248,17 @@ final class ShellGeneratorTests: XCTestCase {
         XCTAssertTrue(script.contains("\necho a\n"))
         XCTAssertFalse(script.contains("echo b"))
     }
+
+    func testATurnedOffShortcutDoesntBlockItsName() {
+        var old = Shortcut(name: "x", kind: .command, command: "echo old")
+        old.isEnabled = false
+        let new = Shortcut(name: "x", kind: .command, command: "echo new")
+        XCTAssertFalse(ShellGenerator.validate(new, among: [old, new]).isError, "the turned off one is not in the shell")
+
+        let script = ShellGenerator.script(for: [old, new])
+        XCTAssertTrue(script.contains("\necho new\n"))
+        XCTAssertFalse(script.contains("echo old"))
+    }
 }
 
 final class UpdateCheckerTests: XCTestCase {
