@@ -127,6 +127,7 @@ struct ContentView: View {
 
 struct MyShortcutsList: View {
     @Environment(ShortcutStore.self) private var store
+    @Environment(\.undoManager) private var undoManager
     let search: String
 
     @State private var renamingGroup: String?
@@ -163,7 +164,7 @@ struct MyShortcutsList: View {
                 }
             }
         }
-        .onDeleteCommand { if let id = store.selection { store.delete(id) } }
+        .onDeleteCommand { if let id = store.selection { store.delete(id, undoManager: undoManager) } }
         .overlay {
             if store.shortcuts.isEmpty {
                 ContentUnavailableView {
@@ -236,7 +237,7 @@ struct MyShortcutsList: View {
             var s = shortcut; s.isEnabled.toggle(); store.update(s)
         }
         Divider()
-        Button("Delete", role: .destructive) { store.delete(shortcut.id) }
+        Button("Delete", role: .destructive) { store.delete(shortcut.id, undoManager: undoManager) }
     }
 }
 
