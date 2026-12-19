@@ -267,22 +267,26 @@ final class ShortcutStore {
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             try encoder.encode(shortcuts).write(to: Self.dataURL, options: .atomic)
 
+            // Check first and write only a script that passes, so a typo can't break every new shell.
             let script = generatedScript
-            try script.write(to: ShellKind.posixScriptURL, atomically: true, encoding: .utf8)
             var errors: [String] = []
             for shell in [ShellKind.zsh, .bash] where connectedShells.contains(shell) || shell == .zsh {
                 if let error = ShellGenerator.syntaxCheck(script, shell: shell.executable ?? "") {
                     errors.append("\(shell.title): \(error)")
                 }
             }
+            if errors.isEmpty {
+                try script.write(to: ShellKind.posixScriptURL, atomically: true, encoding: .utf8)
+            }
             if connectedShells.contains(.fish) {
                 let fish = generatedFishScript
-                try fish.write(to: ShellKind.fishScriptURL, atomically: true, encoding: .utf8)
                 if let exe = ShellKind.fish.executable, let error = ShellGenerator.syntaxCheck(fish, shell: exe) {
                     errors.append("fish: \(error)")
+                } else {
+                    try fish.write(to: ShellKind.fishScriptURL, atomically: true, encoding: .utf8)
                 }
             }
-            syntaxError = errors.isEmpty ? nil : errors.joined(separator: "\n")
+            syntaxError = errors.isEmpty ? nil : errors.joined(separator: "\n") + "\nThe shell file was not updated."
             lastError = nil
             // Let Spotlight, Siri and the Shortcuts app know the list of shortcuts changed.
             ShelfiePhrases.updateAppShortcutParameters()

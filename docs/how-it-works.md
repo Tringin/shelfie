@@ -49,7 +49,8 @@ and **View Script** in the toolbar shows the whole file for every shell.
 ## Safety checks
 
 * Every change is checked with `zsh -n`, `bash -n` and `fish -n` before you open a new terminal, so a typo can't break your shell.
-* Shortcuts with problems, like a missing app or a duplicate name, are left out of the script until you fix them.
+* Shortcuts with problems, like a missing app, a duplicate name or a syntax error, are left out of the script until you fix them.
+* If the whole file still fails the check, Shelfie keeps the last working file instead of writing a broken one.
 * Before a config file is changed, a backup is saved next to it, for example `~/.zshrc.shelfie-backup`.
 
 Next: [On Linux](linux.md)

@@ -52,6 +52,10 @@ enum ShellGenerator {
             return .error("Enter a command.")
         default: break
         }
+        // Check the command on its own: inside the function, a stray "}" could close it early and still parse.
+        if s.kind == .command, let problem = syntaxProblem(in: s.command) {
+            return .error("The command has a syntax error: \(problem)")
+        }
         if let dir = pathDirs.first(where: { FileManager.default.isExecutableFile(atPath: "\($0)/\(name)") }) {
             return .warning("This overrides the existing command \(dir)/\(name).")
         }
@@ -211,6 +215,32 @@ enum ShellGenerator {
     }
 
     // MARK: - Syntax check
+
+    private static let syntaxCache = SyntaxCache()
+
+    /// Checks one shortcut's command with zsh, so a typo leaves out only that shortcut.
+    /// Commands are written in zsh syntax. Bash is still checked on the whole file when it's connected.
+    /// Results are cached by text, so each version is checked once.
+    static func syntaxProblem(in code: String) -> String? {
+        if let cached = syntaxCache[code] { return cached }
+        // "zsh: parse error near `}'" -> "parse error near `}'"
+        let problem = syntaxCheck(code, shell: "/bin/zsh")?
+            .split(separator: "\n").first.map(String.init)?
+            .replacingOccurrences(of: #"^zsh: "#, with: "", options: .regularExpression)
+        syntaxCache[code] = .some(problem)
+        return problem
+    }
+
+    /// Thread safe, because validation also runs from the Shortcuts actions and tests.
+    private final class SyntaxCache: @unchecked Sendable {
+        private var results: [String: String?] = [:]
+        private let lock = NSLock()
+
+        subscript(function: String) -> String?? {
+            get { lock.withLock { results[function] } }
+            set { lock.withLock { results[function] = newValue } }
+        }
+    }
 
     /// Runs `<shell> -n` on the script. Returns the error output, or nil if the syntax is fine.
     static func syntaxCheck(_ script: String, shell: String = "/bin/zsh") -> String? {
