@@ -45,8 +45,11 @@ code { font: 0.86em var(--mono); background: rgba(111, 88, 73, 0.12); padding: 0
     linear-gradient(175deg, #5c4739 0%, var(--espresso) 40%, var(--latte) 100%);
 }
 /* Header bar: fixed, hides on the way down, returns on the way up */
-.bar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding: 14px 18px 0; transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); will-change: transform; }
-.bar.away { transform: translateY(calc(-100% - 10px)); }
+/* The bar itself never moves: a transform here would trap the fixed mobile menu inside it */
+.bar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding: 14px 18px 0; pointer-events: none; }
+.bar > * { pointer-events: auto; }
+.bar .nav { transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.bar.away .nav { transform: translateY(calc(-100% - 30px)); }
 .nav { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 20px;
   max-width: 1200px; margin: 0 auto; padding: 12px 12px 12px 30px; border-radius: 6px; }
 .nav::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: rgba(74, 58, 47, 0.88);
@@ -60,16 +63,21 @@ code { font: 0.86em var(--mono); background: rgba(111, 88, 73, 0.12); padding: 0
 .nav-links a.active { opacity: 1; }
 .nav-links a::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--caramel); opacity: 0; transform: scale(0); transition: opacity 0.25s ease, transform 0.25s ease; }
 .nav-links a.active::after { opacity: 1; transform: scale(1); }
-.menu-btn { display: none; position: relative; width: 46px; height: 46px; border: 0; border-radius: 4px; background: var(--paper); cursor: pointer; }
+.menu-btn { display: none; position: relative; width: 46px; height: 46px; border: 0; border-radius: 4px; background: var(--paper); cursor: pointer; transition: background-color 0.2s ease; }
+.menu-open .menu-btn { background: transparent; box-shadow: inset 0 0 0 1px rgba(246, 235, 206, 0.35); }
+.menu-open .menu-btn i { background: var(--cream); }
 .menu-btn i { position: absolute; left: 14px; right: 14px; height: 2px; border-radius: 2px; background: var(--espresso); transition: transform 0.25s ease, top 0.25s ease; }
 .menu-btn i:first-child { top: 18px; }
 .menu-btn i:last-child { top: 26px; }
 .menu-open .menu-btn i:first-child { top: 22px; transform: rotate(45deg); }
 .menu-open .menu-btn i:last-child { top: 22px; transform: rotate(-45deg); }
-.mobile-menu { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 110px 32px 48px;
+.mobile-menu { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; padding: 104px 28px 28px; overflow-y: auto;
   background: linear-gradient(175deg, #5c4739, var(--espresso)); opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0.25s; }
-.mobile-menu a:not(.btn) { font: 400 3.2rem/1.15 var(--display); color: var(--cream); text-decoration: none; letter-spacing: 0.02em; }
-.mobile-menu .btn { margin-top: 28px; padding: 18px; font-size: 1.1rem; }
+.mobile-menu a:not(.btn) { display: block; padding: 16px 0 12px; border-bottom: 1px solid rgba(246, 235, 206, 0.16); font: 400 2.5rem/1 var(--display);
+  color: var(--cream); text-decoration: none; letter-spacing: 0.02em; transition: color 0.2s ease; }
+.mobile-menu a:not(.btn):first-child { border-top: 1px solid rgba(246, 235, 206, 0.16); }
+.mobile-menu a:not(.btn):hover, .mobile-menu a:not(.btn)[aria-current="page"] { color: var(--caramel); }
+.mobile-menu .btn { margin-top: auto; padding: 18px; font-size: 1.1rem; }
 .menu-open { overflow: hidden; }
 .menu-open .mobile-menu { opacity: 1; visibility: visible; }
 .menu-open .bar .nav::before { opacity: 0; }
