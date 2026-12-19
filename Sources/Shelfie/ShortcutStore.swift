@@ -281,9 +281,12 @@ final class ShortcutStore {
         }
     }
 
-    func saveNow() {
+    /// Saves the shortcuts and writes the shell scripts. Returns true only when `~/.shelfie.sh` now matches
+    /// what the app shows and passes the syntax check, so running a shortcut by name runs this version.
+    @discardableResult
+    func saveNow() -> Bool {
         saveTask?.cancel()
-        guard ShortcutFile.maySave(readFailed: readFailed, backedUp: !saveBlocked, userChanged: userChanged) else { return }
+        guard ShortcutFile.maySave(readFailed: readFailed, backedUp: !saveBlocked, userChanged: userChanged) else { return false }
         do {
             try FileManager.default.createDirectory(
                 at: Self.dataURL.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -310,8 +313,10 @@ final class ShortcutStore {
             lastError = nil
             // Let Spotlight, Siri and the Shortcuts app know the list of shortcuts changed.
             ShelfiePhrases.updateAppShortcutParameters()
+            return errors.isEmpty
         } catch {
             lastError = "Saving failed: \(error.localizedDescription)"
+            return false
         }
     }
 
