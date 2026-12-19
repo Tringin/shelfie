@@ -234,7 +234,19 @@ final class ShellGeneratorTests: XCTestCase {
 
         let a = Shortcut(name: "same", kind: .command, command: "echo a")
         let b = Shortcut(name: "same", kind: .command, command: "echo b")
-        XCTAssertTrue(ShellGenerator.validate(b, among: [a, b]).isError, "duplicates are refused")
+        XCTAssertFalse(ShellGenerator.validate(a, among: [a, b]).isError, "the first one keeps working")
+        XCTAssertTrue(ShellGenerator.validate(b, among: [a, b]).isError, "later duplicates are refused")
+    }
+
+    func testDuplicateNameKeepsTheFirstShortcutInTheScript() {
+        let a = Shortcut(name: "x", kind: .command, command: "echo a")
+        let b = Shortcut(name: "x", kind: .command, command: "echo b")
+        XCTAssertEqual(ShellGenerator.usable([a, b]).map(\.id), [a.id])
+
+        let script = ShellGenerator.script(for: [a, b])
+        XCTAssertEqual(script.components(separatedBy: "\nx() {").count - 1, 1, "a's function appears exactly once")
+        XCTAssertTrue(script.contains("\necho a\n"))
+        XCTAssertFalse(script.contains("echo b"))
     }
 }
 
