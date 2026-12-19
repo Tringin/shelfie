@@ -337,6 +337,10 @@ struct StatusPanel: View {
                     .foregroundStyle(.secondary)
                     .transition(.opacity)
             }
+            if let error = store.loadError {
+                Label(error, systemImage: "xmark.octagon.fill")
+                    .foregroundStyle(.red)
+            }
             if let error = store.lastError {
                 Label(error, systemImage: "xmark.octagon.fill")
                     .foregroundStyle(.red)
