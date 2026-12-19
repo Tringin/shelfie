@@ -59,8 +59,15 @@ struct ActionError: Error, CustomLocalizedStringResourceConvertible {
 
 @MainActor
 private func lookup(_ entity: TerminalShortcutEntity) throws -> Shortcut {
-    guard let s = ShortcutStore.shared.shortcuts.first(where: { $0.id == entity.id }) else {
+    let store = ShortcutStore.shared
+    guard let s = store.shortcuts.first(where: { $0.id == entity.id }) else {
         throw ActionError(message: "The shortcut “\(entity.name)” doesn't exist anymore.")
+    }
+    guard s.isEnabled else {
+        throw ActionError(message: "The shortcut “\(s.name)” is turned off in Shelfie.")
+    }
+    if case .error(let problem) = ShellGenerator.validate(s, among: store.shortcuts) {
+        throw ActionError(message: "The shortcut “\(s.name)” has a problem: \(problem)")
     }
     return s
 }
@@ -121,8 +128,10 @@ struct GetShortcutOutputIntent: AppIntent {
             return .result(value: (s.folderPath as NSString).expandingTildeInPath)
         case .command:
             let dir = folder?.fileURL?.path ?? FileManager.default.homeDirectoryForCurrentUser.path
+            // The arguments go to the shell as separate words, never as code, so "x; rm -rf ~" stays text.
             let output = try await BackgroundShell.run(
-                ShellGenerator.function(for: s) + "\n" + s.name + " " + (arguments ?? ""), in: dir)
+                ShellGenerator.function(for: s) + "\n" + s.name + #" "$@""#,
+                arguments: ShellWords.split(arguments ?? ""), in: dir)
             return .result(value: output)
         }
     }
@@ -130,13 +139,16 @@ struct GetShortcutOutputIntent: AppIntent {
 
 /// Runs a script with zsh outside any terminal window and collects everything it prints.
 enum BackgroundShell {
-    static func run(_ script: String, in folder: String, timeout: TimeInterval = 120) async throws -> String {
+    /// `arguments` reach the script as `$1`, `$2`, … and are never run as code.
+    static func run(_ script: String, arguments: [String] = [], in folder: String,
+                    timeout: TimeInterval = 120) async throws -> String {
         try await Task.detached {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/bin/zsh")
             // A login shell, so tools from Homebrew and friends are on the PATH like in your terminal.
             process.arguments = ["-l", "-c",
-                                 #"export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH" TERM=dumb NO_COLOR=1"# + "\n" + script]
+                                 #"export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH" TERM=dumb NO_COLOR=1"# + "\n" + script,
+                                 "shelfie"] + arguments
             process.currentDirectoryURL = URL(fileURLWithPath: folder)
             process.standardInput = FileHandle.nullDevice
             let pipe = Pipe()
@@ -156,6 +168,37 @@ enum BackgroundShell {
             }
             return text
         }.value
+    }
+}
+
+/// Splits typed arguments into words like a shell does for quotes, without running or expanding anything.
+/// `a "b c" 'd e' f\ g` becomes ["a", "b c", "d e", "f g"]. `$HOME`, `*` and `;` stay plain text.
+enum ShellWords {
+    static func split(_ text: String) -> [String] {
+        var words: [String] = []
+        var word = ""
+        var inWord = false
+        var quote: Character?
+        var escaped = false
+        for c in text {
+            if escaped {
+                word.append(c); escaped = false; inWord = true
+            } else if let q = quote {
+                if c == q { quote = nil }
+                else if c == "\\" && q == "\"" { escaped = true }
+                else { word.append(c) }
+            } else if c == "'" || c == "\"" {
+                quote = c; inWord = true
+            } else if c == "\\" {
+                escaped = true
+            } else if c.isWhitespace {
+                if inWord { words.append(word); word = ""; inWord = false }
+            } else {
+                word.append(c); inWord = true
+            }
+        }
+        if inWord || escaped { words.append(word) }
+        return words
     }
 }
 
