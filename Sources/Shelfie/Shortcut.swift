@@ -163,3 +163,79 @@ struct ImportPlan {
         return text
     }
 }
+
+/// Reads the saved shortcuts file so one bad entry can't take all the others with it.
+enum ShortcutFile {
+    /// What was found at the place the shortcuts are saved.
+    enum Contents: Equatable {
+        /// No file yet: a first launch.
+        case missing
+        /// The shortcuts that could be read, and how many entries were skipped.
+        case shortcuts([Shortcut], skipped: Int)
+        /// A file is there but it can't be opened or isn't a list of shortcuts.
+        case unreadable
+    }
+
+    /// Reads the saved file. A file that exists but can't be opened is never mistaken for a missing one.
+    static func read(_ url: URL) -> Contents {
+        // Decide from the read itself, not fileExists: that also says false when a folder above can't be searched.
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return .missing
+        } catch {
+            return .unreadable
+        }
+        guard let result = decode(data) else { return .unreadable }
+        return .shortcuts(result.shortcuts, skipped: result.skipped)
+    }
+
+    /// Whether a save may replace the file on disk. After a failed read the file is only replaced once the user
+    /// changed something, and never when no backup of it could be made.
+    static func maySave(readFailed: Bool, backedUp: Bool, userChanged: Bool) -> Bool {
+        guard readFailed else { return true }
+        return backedUp && userChanged
+    }
+
+    /// The entries that could be read and how many were skipped. Nil when the file isn't a list of shortcuts at all.
+    static func decode(_ data: Data) -> (shortcuts: [Shortcut], skipped: Int)? {
+        guard let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return nil }
+        let shortcuts = entries.compactMap(\.shortcut)
+        return (shortcuts, entries.count - shortcuts.count)
+    }
+
+    /// Copies the file next to itself, so a file Shelfie can't fully read is never lost. Returns the copy.
+    /// An earlier copy with the same content is reused, so a file that stays broken doesn't add a copy on every launch.
+    @discardableResult
+    static func backUp(_ url: URL, date: Date = Date()) throws -> URL {
+        let fm = FileManager.default
+        let original = try Data(contentsOf: url)
+        let folder = url.deletingLastPathComponent()
+        let earlier = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        if let same = earlier.first(where: {
+            $0.lastPathComponent.hasPrefix(url.lastPathComponent + ".corrupt-") && (try? Data(contentsOf: $0)) == original
+        }) {
+            return same
+        }
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "yyyyMMdd-HHmmss"
+        // A copy with the same name but other content (same second) is never reused: pick a free name.
+        let stamp = "corrupt-\(format.string(from: date))"
+        var copy = url.appendingPathExtension(stamp)
+        var n = 2
+        while fm.fileExists(atPath: copy.path) {
+            copy = url.appendingPathExtension("\(stamp)-\(n)")
+            n += 1
+        }
+        try fm.copyItem(at: url, to: copy)
+        return copy
+    }
+
+    /// One entry of the list. Never fails, so a broken entry becomes nil instead of failing the whole list.
+    private struct Entry: Decodable {
+        let shortcut: Shortcut?
+        init(from decoder: Decoder) throws { shortcut = try? Shortcut(from: decoder) }
+    }
+}

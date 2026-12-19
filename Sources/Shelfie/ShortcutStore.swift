@@ -15,6 +15,8 @@ final class ShortcutStore {
     /// Shows the sheet that asks what a new shortcut should do.
     var isCreating = false
     var lastError: String?
+    /// Set when the saved file couldn't be fully read. Stays until the next launch, unlike `lastError`.
+    var loadError: String?
     var syntaxError: String?
     var message: String?
     var connectedShells: Set<ShellKind> = []
@@ -31,6 +33,13 @@ final class ShortcutStore {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var messageTask: Task<Void, Never>?
     @ObservationIgnored private var loading = false
+    /// True when the saved file couldn't be read and couldn't be backed up either. Then saving would lose it.
+    @ObservationIgnored private var saveBlocked = false
+    /// True when the saved file couldn't be fully read. Then Shelfie leaves the file and the shell scripts alone
+    /// until the user changes something: no save on launch, on quit, when connecting a shell or running a shortcut.
+    @ObservationIgnored private var readFailed = false
+    /// True once the user changed something since launch.
+    @ObservationIgnored private var userChanged = false
 
     init() {
         let migrated = Migration.run()
@@ -231,21 +240,35 @@ final class ShortcutStore {
     private func load() {
         loading = true
         defer { loading = false }
-        guard let data = try? Data(contentsOf: Self.dataURL) else {
+        switch ShortcutFile.read(Self.dataURL) {
+        case .missing:
             shortcuts = Self.starterShortcuts()
-            selection = shortcuts.first?.id
-            return
-        }
-        do {
-            shortcuts = try JSONDecoder().decode([Shortcut].self, from: data)
-        } catch {
-            lastError = "Could not read saved shortcuts: \(error.localizedDescription)"
+        case .shortcuts(let saved, let skipped):
+            shortcuts = saved
+            if skipped > 0 {
+                keepCopyOfUnreadableFile("\(skipped) saved shortcut\(skipped == 1 ? "" : "s") could not be read.")
+            }
+        case .unreadable:
+            keepCopyOfUnreadableFile("Could not read your saved shortcuts.")
         }
         selection = shortcuts.first?.id
     }
 
+    /// Backs up a file that couldn't be fully read before anything is saved over it.
+    private func keepCopyOfUnreadableFile(_ problem: String) {
+        readFailed = true
+        do {
+            let copy = try ShortcutFile.backUp(Self.dataURL)
+            loadError = "\(problem) The original file is saved at \((copy.path as NSString).abbreviatingWithTildeInPath)."
+        } catch {
+            saveBlocked = true
+            loadError = "\(problem) Shelfie won't save changes, so the file isn't lost. Fix or move \((Self.dataURL.path as NSString).abbreviatingWithTildeInPath) and restart Shelfie."
+        }
+    }
+
     private func scheduleSave() {
         guard !loading else { return }
+        userChanged = true
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(300))
@@ -254,8 +277,12 @@ final class ShortcutStore {
         }
     }
 
-    func saveNow() {
+    /// Saves the shortcuts and writes the shell scripts. Returns true only when `~/.shelfie.sh` now matches
+    /// what the app shows and passes the syntax check, so running a shortcut by name runs this version.
+    @discardableResult
+    func saveNow() -> Bool {
         saveTask?.cancel()
+        guard ShortcutFile.maySave(readFailed: readFailed, backedUp: !saveBlocked, userChanged: userChanged) else { return false }
         do {
             try FileManager.default.createDirectory(
                 at: Self.dataURL.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -282,8 +309,10 @@ final class ShortcutStore {
             lastError = nil
             // Let Spotlight, Siri and the Shortcuts app know the list of shortcuts changed.
             ShelfiePhrases.updateAppShortcutParameters()
+            return errors.isEmpty
         } catch {
             lastError = "Saving failed: \(error.localizedDescription)"
+            return false
         }
     }
 
@@ -293,7 +322,18 @@ final class ShortcutStore {
         connectedShells = Set(ShellKind.allCases.filter(\.isConnected))
     }
 
+    /// False after a failed read until the user changes something. Then nothing is saved, so the shell
+    /// scripts on disk may not match the shortcuts the app shows.
+    var scriptsAreCurrent: Bool {
+        ShortcutFile.maySave(readFailed: readFailed, backedUp: !saveBlocked, userChanged: userChanged)
+    }
+
     func connect(_ shell: ShellKind) {
+        // Connecting fish writes the generated file right away. After a failed read that would be a reduced list.
+        if shell == .fish, !scriptsAreCurrent {
+            lastError = "Could not connect fish: your saved shortcuts couldn't be read. Change a shortcut or fix the file first."
+            return
+        }
         do {
             try shell.connect(fishScript: generatedFishScript)
             refreshConnections()
