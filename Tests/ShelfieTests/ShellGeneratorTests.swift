@@ -45,6 +45,31 @@ final class ShellGeneratorTests: XCTestCase {
         }
     }
 
+    func testBigScriptDoesNotHang() {
+        // Far bigger than a pipe's 64 KB buffer.
+        let commands = (0..<3000).map { Shortcut(name: "cmd\($0)", kind: .command, command: "echo \"number \($0) of many\"") }
+        let script = ShellGenerator.script(for: commands)
+        XCTAssertGreaterThan(script.utf8.count, 200_000)
+        for shell in shells {
+            XCTAssertNil(ShellGenerator.syntaxCheck(script, shell: shell), "\(shell) rejects the big script")
+        }
+    }
+
+    func testSyntaxErrorIsReportedWithoutTheTemporaryPath() throws {
+        let tmp = FileManager.default.temporaryDirectory.path
+        for shell in shells {
+            let error = try XCTUnwrap(ShellGenerator.syntaxCheck("echo ok\nif then\n", shell: shell), shell)
+            XCTAssertFalse(error.isEmpty, shell)
+            XCTAssertFalse(error.contains(tmp), "\(shell): \(error)")
+            XCTAssertFalse(error.contains("shelfie-check-"), "\(shell): \(error)")
+            XCTAssertTrue(error.contains("line 2") || error.contains("line 3"), "\(shell): \(error)")
+        }
+    }
+
+    func testMissingShellIsNotAnError() {
+        XCTAssertNil(ShellGenerator.syntaxCheck("if then", shell: "/no/such/shell"))
+    }
+
     func testEveryIdeaHasAValidUniqueName() {
         let shortcuts = Catalog.ideas.map(\.shortcut)
         for s in shortcuts {
