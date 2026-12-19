@@ -85,6 +85,58 @@ final class ShellGeneratorTests: XCTestCase {
         }
     }
 
+    func testAHeredocWorks() throws {
+        let heredoc = Shortcut(name: "greet", kind: .command, command: "cat <<EOF\nhello\nEOF")
+        XCTAssertFalse(ShellGenerator.validate(heredoc, among: [heredoc]).isError)
+        let script = ShellGenerator.script(for: [heredoc], forBash: true)
+        for shell in shells {
+            XCTAssertNil(ShellGenerator.syntaxCheck(script, shell: shell), "\(shell) rejects the script")
+            XCTAssertEqual(try run(script, "greet", shell: shell), "hello")
+        }
+    }
+
+    func testAnUnfinishedHeredocIsLeftOutAndTheRestStillLoads() throws {
+        // On its own this parses, but inside the function it would swallow the rest of the file.
+        let good = Shortcut(name: "hello", kind: .command, command: "echo hello")
+        let bad = Shortcut(name: "broken", kind: .command, command: "cat <<EOF\nhello")
+        XCTAssertTrue(ShellGenerator.validate(bad, among: [bad, good]).isError)
+
+        let script = ShellGenerator.script(for: [bad, good], forBash: true)
+        XCTAssertFalse(script.contains("broken()"))
+        for shell in shells {
+            XCTAssertNil(ShellGenerator.syntaxCheck(script, shell: shell), "\(shell) rejects the script")
+            XCTAssertEqual(try run(script, "hello", shell: shell), "hello")
+        }
+    }
+
+    func testAZshOnlyCommandIsLeftOutOnlyWhileBashIsConnected() throws {
+        let good = Shortcut(name: "hello", kind: .command, command: "echo hello")
+        let zshOnly = Shortcut(name: "each", kind: .command, command: "for f in a b; echo $f")
+        let result = ShellGenerator.validate(zshOnly, among: [zshOnly, good])
+        XCTAssertFalse(result.isError)
+        XCTAssertNotNil(result.message, "the editor says it only works in zsh")
+
+        let zshScript = ShellGenerator.script(for: [zshOnly, good])
+        XCTAssertEqual(try run(zshScript, "each", shell: "/bin/zsh"), "a\nb")
+
+        let bashScript = ShellGenerator.script(for: [zshOnly, good], forBash: true)
+        XCTAssertFalse(bashScript.contains("each()"))
+        for shell in shells {
+            XCTAssertNil(ShellGenerator.syntaxCheck(bashScript, shell: shell), "\(shell) rejects the script")
+            XCTAssertEqual(try run(bashScript, "hello", shell: shell), "hello")
+        }
+    }
+
+    func testATrailingBackslashCantSwallowTheClosingBrace() throws {
+        let good = Shortcut(name: "hello", kind: .command, command: "echo hello")
+        let bad = Shortcut(name: "slash", kind: .command, command: "echo hi \\")
+        let script = ShellGenerator.script(for: [bad, good], forBash: true)
+        for shell in shells {
+            XCTAssertNil(ShellGenerator.syntaxCheck(script, shell: shell), "\(shell) rejects the script")
+            XCTAssertEqual(try run(script, "hello", shell: shell), "hello")
+        }
+    }
+
     // MARK: - Behaviour
 
     func testGoToFolderHandlesSpacesQuotesAndDollarSigns() throws {
