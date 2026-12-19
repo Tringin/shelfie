@@ -321,9 +321,15 @@ final class ShortcutStore {
         connectedShells = Set(ShellKind.allCases.filter(\.isConnected))
     }
 
+    /// False after a failed read until the user changes something. Then nothing is saved, so the shell
+    /// scripts on disk may not match the shortcuts the app shows.
+    var scriptsAreCurrent: Bool {
+        ShortcutFile.maySave(readFailed: readFailed, backedUp: !saveBlocked, userChanged: userChanged)
+    }
+
     func connect(_ shell: ShellKind) {
         // Connecting fish writes the generated file right away. After a failed read that would be a reduced list.
-        if shell == .fish, !ShortcutFile.maySave(readFailed: readFailed, backedUp: !saveBlocked, userChanged: userChanged) {
+        if shell == .fish, !scriptsAreCurrent {
             lastError = "Could not connect fish: your saved shortcuts couldn't be read. Change a shortcut or fix the file first."
             return
         }
