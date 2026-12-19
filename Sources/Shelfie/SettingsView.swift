@@ -164,5 +164,17 @@ func importShortcuts(_ store: ShortcutStore) {
     let panel = NSOpenPanel()
     panel.allowedContentTypes = [.json]
     panel.prompt = "Import"
-    if panel.runModal() == .OK, let url = panel.url { store.importFile(at: url) }
+    guard panel.runModal() == .OK, let url = panel.url, let plan = store.prepareImport(from: url) else { return }
+    guard !plan.toAdd.isEmpty else {
+        store.flash("Nothing new to import")
+        return
+    }
+    // Imported shortcuts go live in every new terminal, so show what's in the file first.
+    let alert = NSAlert()
+    alert.messageText = "Import \(plan.toAdd.count) shortcut\(plan.toAdd.count == 1 ? "" : "s")?"
+    alert.informativeText = plan.summary()
+    alert.alertStyle = plan.overrides.isEmpty ? .informational : .warning
+    alert.addButton(withTitle: "Import")
+    alert.addButton(withTitle: "Cancel")
+    if alert.runModal() == .alertFirstButtonReturn { store.apply(plan) }
 }
