@@ -63,9 +63,10 @@ enum ShellKind: String, CaseIterable, Identifiable {
         }
     }
 
-    var backupURL: URL {
-        configURL.deletingLastPathComponent()
-            .appendingPathComponent(configURL.lastPathComponent + ".shelfie-backup")
+    var backupURL: URL { Self.backupURL(for: configURL) }
+
+    static func backupURL(for url: URL) -> URL {
+        url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent + ".shelfie-backup")
     }
 
     /// Adds the loader line (zsh, bash) or creates the conf.d file (fish).
@@ -76,13 +77,18 @@ enum ShellKind: String, CaseIterable, Identifiable {
                                                     withIntermediateDirectories: true)
             try fishScript.write(to: configURL, atomically: true, encoding: .utf8)
         case .zsh, .bash:
-            guard !isConnected else { return }
-            var content = (try? String(contentsOf: configURL, encoding: .utf8)) ?? ""
-            try backup()
-            if !content.isEmpty, !content.hasSuffix("\n") { content += "\n" }
-            content += "\n\(Self.marker)\n\(Self.sourceLine)\n"
-            try content.write(to: configURL, atomically: true, encoding: .utf8)
+            try Self.addSourceLine(to: configURL)
         }
+    }
+
+    /// Adds the loader line to a zsh or bash config file, unless it's already there.
+    static func addSourceLine(to url: URL) throws {
+        var content = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        guard !content.contains(".shelfie.sh") else { return }
+        try backUpOnce(url)
+        if !content.isEmpty, !content.hasSuffix("\n") { content += "\n" }
+        content += "\n\(marker)\n\(sourceLine)\n"
+        try writeConfig(content, to: url)
     }
 
     /// Removes exactly what `connect` added.
@@ -93,21 +99,36 @@ enum ShellKind: String, CaseIterable, Identifiable {
                 try FileManager.default.removeItem(at: configURL)
             }
         case .zsh, .bash:
-            guard let content = try? String(contentsOf: configURL, encoding: .utf8) else { return }
-            try backup()
-            var lines = content.components(separatedBy: "\n")
-            // Also drop the blank line `connect` put in front of the marker, nothing else.
-            if let i = lines.firstIndex(of: Self.marker), i > 0, lines[i - 1].isEmpty {
-                lines.remove(at: i - 1)
-            }
-            lines.removeAll { $0 == Self.marker || $0 == Self.sourceLine }
-            try lines.joined(separator: "\n").write(to: configURL, atomically: true, encoding: .utf8)
+            try Self.removeSourceLine(from: configURL)
         }
     }
 
-    private func backup() throws {
-        guard FileManager.default.fileExists(atPath: configURL.path) else { return }
-        try? FileManager.default.removeItem(at: backupURL)
-        try FileManager.default.copyItem(at: configURL, to: backupURL)
+    /// Removes the loader line and marker from a zsh or bash config file.
+    static func removeSourceLine(from url: URL) throws {
+        guard let content = try? String(contentsOf: url, encoding: .utf8) else { return }
+        try backUpOnce(url)
+        var lines = content.components(separatedBy: "\n")
+        // Also drop the blank line `connect` put in front of the marker, nothing else.
+        if let i = lines.firstIndex(of: marker), i > 0, lines[i - 1].isEmpty {
+            lines.remove(at: i - 1)
+        }
+        lines.removeAll { $0 == marker || $0 == sourceLine }
+        try writeConfig(lines.joined(separator: "\n"), to: url)
+    }
+
+    /// Writes to the real file behind a symlink, so dotfile managers (stow, chezmoi, yadm)
+    /// keep their link instead of finding a plain file in its place.
+    static func writeConfig(_ content: String, to url: URL) throws {
+        try content.write(to: url.resolvingSymlinksInPath(), atomically: true, encoding: .utf8)
+    }
+
+    /// Copies the file next to itself, but only once: later changes must not
+    /// overwrite the backup of what the user had before Shelfie touched it.
+    static func backUpOnce(_ url: URL) throws {
+        let fm = FileManager.default
+        let backup = backupURL(for: url)
+        guard fm.fileExists(atPath: url.path), !fm.fileExists(atPath: backup.path) else { return }
+        // Copy the content, not the symlink, or the backup would just point at the live file.
+        try fm.copyItem(at: url.resolvingSymlinksInPath(), to: backup)
     }
 }
