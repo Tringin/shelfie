@@ -15,6 +15,8 @@ final class ShortcutStore {
     /// Shows the sheet that asks what a new shortcut should do.
     var isCreating = false
     var lastError: String?
+    /// Set when the saved file couldn't be fully read. Stays until the next launch, unlike `lastError`.
+    var loadError: String?
     var syntaxError: String?
     var message: String?
     var connectedShells: Set<ShellKind> = []
@@ -31,6 +33,8 @@ final class ShortcutStore {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var messageTask: Task<Void, Never>?
     @ObservationIgnored private var loading = false
+    /// True when the saved file couldn't be read and couldn't be backed up either. Then saving would lose it.
+    @ObservationIgnored private var saveBlocked = false
 
     init() {
         let migrated = Migration.run()
@@ -41,7 +45,8 @@ final class ShortcutStore {
         if migrated {
             saveNow()
             Migration.removeOldScript()
-        } else if (try? String(contentsOf: ShellKind.posixScriptURL, encoding: .utf8)) != generatedScript {
+        } else if loadError == nil,
+                  (try? String(contentsOf: ShellKind.posixScriptURL, encoding: .utf8)) != generatedScript {
             // A new version of Shelfie may write the file a little differently: refresh it on launch.
             saveNow()
         }
@@ -240,12 +245,26 @@ final class ShortcutStore {
             selection = shortcuts.first?.id
             return
         }
-        do {
-            shortcuts = try JSONDecoder().decode([Shortcut].self, from: data)
-        } catch {
-            lastError = "Could not read saved shortcuts: \(error.localizedDescription)"
+        if let result = ShortcutFile.decode(data) {
+            shortcuts = result.shortcuts
+            if result.skipped > 0 {
+                keepCopyOfUnreadableFile("\(result.skipped) saved shortcut\(result.skipped == 1 ? "" : "s") could not be read.")
+            }
+        } else {
+            keepCopyOfUnreadableFile("Could not read your saved shortcuts.")
         }
         selection = shortcuts.first?.id
+    }
+
+    /// Backs up a file that couldn't be fully read before anything is saved over it.
+    private func keepCopyOfUnreadableFile(_ problem: String) {
+        do {
+            let copy = try ShortcutFile.backUp(Self.dataURL)
+            loadError = "\(problem) The original file is saved at \((copy.path as NSString).abbreviatingWithTildeInPath)."
+        } catch {
+            saveBlocked = true
+            loadError = "\(problem) Shelfie won't save changes, so the file isn't lost. Fix or move \((Self.dataURL.path as NSString).abbreviatingWithTildeInPath) and restart Shelfie."
+        }
     }
 
     private func scheduleSave() {
@@ -260,6 +279,7 @@ final class ShortcutStore {
 
     func saveNow() {
         saveTask?.cancel()
+        guard !saveBlocked else { return }
         do {
             try FileManager.default.createDirectory(
                 at: Self.dataURL.deletingLastPathComponent(), withIntermediateDirectories: true)

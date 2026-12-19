@@ -116,3 +116,32 @@ struct Shortcut: Identifiable, Codable, Hashable {
         return Shortcut(name: name, kind: kind)
     }
 }
+
+/// Reads the saved shortcuts file so one bad entry can't take all the others with it.
+enum ShortcutFile {
+    /// The entries that could be read and how many were skipped. Nil when the file isn't a list of shortcuts at all.
+    static func decode(_ data: Data) -> (shortcuts: [Shortcut], skipped: Int)? {
+        guard let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return nil }
+        let shortcuts = entries.compactMap(\.shortcut)
+        return (shortcuts, entries.count - shortcuts.count)
+    }
+
+    /// Copies the file next to itself, so a file Shelfie can't fully read is never lost. Returns the copy.
+    @discardableResult
+    static func backUp(_ url: URL, date: Date = Date()) throws -> URL {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "yyyyMMdd-HHmmss"
+        let copy = url.appendingPathExtension("corrupt-\(format.string(from: date))")
+        if !FileManager.default.fileExists(atPath: copy.path) {
+            try FileManager.default.copyItem(at: url, to: copy)
+        }
+        return copy
+    }
+
+    /// One entry of the list. Never fails, so a broken entry becomes nil instead of failing the whole list.
+    private struct Entry: Decodable {
+        let shortcut: Shortcut?
+        init(from decoder: Decoder) throws { shortcut = try? Shortcut(from: decoder) }
+    }
+}
