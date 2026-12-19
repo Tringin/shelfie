@@ -42,7 +42,10 @@ enum ShellGenerator {
         if reservedWords.contains(name) {
             return .error("“\(name)” is a shell keyword or essential command.")
         }
-        if all.contains(where: { $0.id != s.id && $0.name == name }) {
+        // Only a later shortcut with the same name is a duplicate, so the first one keeps working.
+        // A turned off one doesn't count: it isn't in the shell, so its name is free.
+        let index = all.firstIndex(where: { $0.id == s.id }) ?? all.endIndex
+        if all[..<index].contains(where: { $0.isEnabled && $0.name == name }) {
             return .error("Another shortcut is already called “\(name)”.")
         }
         switch s.kind {
@@ -52,11 +55,25 @@ enum ShellGenerator {
             return .error("Enter a command.")
         default: break
         }
+        if s.kind == .command {
+            // Check the command on its own: inside the function, a stray "}" could close it early and still parse.
+            if let problem = syntaxProblem(in: s.command) {
+                return .error("The command has a syntax error: \(problem)")
+            }
+            // Then the whole function, as it goes into the file: an unfinished heredoc parses on its own,
+            // but would swallow the rest of the file.
+            if let problem = syntaxProblem(in: function(for: s)) {
+                return .error("The command has a syntax error: \(problem)")
+            }
+        }
         if let dir = pathDirs.first(where: { FileManager.default.isExecutableFile(atPath: "\($0)/\(name)") }) {
             return .warning("This overrides the existing command \(dir)/\(name).")
         }
         if s.kind == .openApp, !FileManager.default.fileExists(atPath: s.appPath) {
             return .warning("The app at \(s.appPath) no longer exists.")
+        }
+        if !worksInBash(s) {
+            return .warning("This command only works in zsh. While bash is connected, it's left out of the shortcuts file.")
         }
         return .ok
     }
@@ -104,19 +121,22 @@ enum ShellGenerator {
             case .both: lines += ["  cd \(quote(s.folderPath)) || return", "  _shelfie_open ."]
             }
         case .command:
+            // Not indented: a heredoc's closing word must stay at the start of its line.
             lines += s.command
                 .split(separator: "\n", omittingEmptySubsequences: false)
-                .map { "  \($0)" }
+                .map(String.init)
         }
         lines.append("}")
         return lines.joined(separator: "\n")
     }
 
-    /// Enabled, valid shortcuts with unique names, sorted so each group stays together.
-    static func usable(_ shortcuts: [Shortcut]) -> [Shortcut] {
+    /// Enabled, valid shortcuts with unique names (the first one with a name wins), sorted so each group stays together.
+    /// With `forBash`, shortcuts whose command only works in zsh are left out, so bash can still load the file.
+    static func usable(_ shortcuts: [Shortcut], forBash: Bool = false) -> [Shortcut] {
         var seen = Set<String>()
         let valid = shortcuts.filter { s in
-            s.isEnabled && !validate(s, among: shortcuts).isError && seen.insert(s.name).inserted
+            s.isEnabled && !validate(s, among: shortcuts).isError && (!forBash || worksInBash(s))
+                && seen.insert(s.name).inserted
         }
         let order = groupOrder(of: shortcuts)
         return valid.enumerated().sorted { a, b in
@@ -132,10 +152,10 @@ enum ShellGenerator {
         return order
     }
 
-    private static func assemble(_ header: String, _ shortcuts: [Shortcut], _ make: (Shortcut) -> String) -> String {
+    private static func assemble(_ header: String, _ usable: [Shortcut], _ make: (Shortcut) -> String) -> String {
         var parts = [header]
         var currentGroup = ""
-        for s in usable(shortcuts) {
+        for s in usable {
             if s.group != currentGroup, !s.group.isEmpty {
                 parts.append("# \(s.group.replacingOccurrences(of: "\n", with: " "))\n# " + String(repeating: "=", count: 40))
             }
@@ -163,8 +183,9 @@ enum ShellGenerator {
     }
     """
 
-    static func script(for shortcuts: [Shortcut]) -> String {
-        assemble(header + "\n\n" + openHelper, shortcuts, function(for:))
+    /// The zsh and bash file. With `forBash`, commands that only work in zsh are left out.
+    static func script(for shortcuts: [Shortcut], forBash: Bool = false) -> String {
+        assemble(header + "\n\n" + openHelper, usable(shortcuts, forBash: forBash), function(for:))
     }
 
     // MARK: - fish
@@ -212,26 +233,68 @@ enum ShellGenerator {
     }
 
     static func fishScript(for shortcuts: [Shortcut]) -> String {
-        assemble(fishHeader, shortcuts, fishFunction(for:))
+        assemble(fishHeader, usable(shortcuts), fishFunction(for:))
     }
 
     // MARK: - Syntax check
 
+    private static let syntaxCache = SyntaxCache()
+
+    /// Checks code with one shell, so a typo leaves out only that shortcut.
+    /// Commands are written in zsh syntax. Results are cached by shell and text, so each version is checked once.
+    static func syntaxProblem(in code: String, shell: String = "/bin/zsh") -> String? {
+        let key = shell + "\u{0}" + code
+        if let cached = syntaxCache[key] { return cached }
+        // "zsh: parse error near `}'" -> "parse error near `}'"
+        let problem = syntaxCheck(code, shell: shell)?
+            .split(separator: "\n").first.map(String.init)?
+            .replacingOccurrences(of: #"^[a-z]+: "#, with: "", options: .regularExpression)
+        syntaxCache[key] = .some(problem)
+        return problem
+    }
+
+    /// Whether bash can read the shortcut's function. Zsh only syntax, like `ls *(.)`, can't go into a file bash loads.
+    static func worksInBash(_ s: Shortcut) -> Bool {
+        s.kind != .command || syntaxProblem(in: function(for: s), shell: "/bin/bash") == nil
+    }
+
+    /// Thread safe, because validation also runs from the Shortcuts actions and tests.
+    private final class SyntaxCache: @unchecked Sendable {
+        private var results: [String: String?] = [:]
+        private let lock = NSLock()
+
+        subscript(function: String) -> String?? {
+            get { lock.withLock { results[function] } }
+            set { lock.withLock { results[function] = newValue } }
+        }
+    }
+
     /// Runs `<shell> -n` on the script. Returns the error output, or nil if the syntax is fine.
     static func syntaxCheck(_ script: String, shell: String = "/bin/zsh") -> String? {
         guard FileManager.default.isExecutableFile(atPath: shell) else { return nil }
+        // The script goes through a temporary file, not stdin: a big script would fill the pipe
+        // and hang, and a shell that quits early would make the write crash the app.
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("shelfie-check-\(UUID().uuidString).sh")
+        do { try Data(script.utf8).write(to: file) } catch { return nil }
+        defer { try? FileManager.default.removeItem(at: file) }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: shell)
-        process.arguments = ["-n"]
-        let input = Pipe(), errPipe = Pipe()
-        process.standardInput = input
+        process.arguments = ["-n", file.path]
+        let errPipe = Pipe()
+        process.standardInput = FileHandle.nullDevice
         process.standardError = errPipe
         process.standardOutput = FileHandle.nullDevice
         do { try process.run() } catch { return nil }
-        input.fileHandleForWriting.write(Data(script.utf8))
-        try? input.fileHandleForWriting.close()
+        // Read all errors before waiting, so a lot of output can't fill the pipe and hang.
+        let data = errPipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        let err = String(decoding: errPipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        // Leave the temporary file's path out: "<file>:3: parse error" reads "line 3: parse error",
+        // "<file>: line 2: ..." reads "line 2: ...".
+        let err = String(decoding: data, as: UTF8.self)
+            .replacingOccurrences(of: file.path + ": ", with: "")
+            .replacingOccurrences(of: file.path + ":", with: "line ")
+            .replacingOccurrences(of: file.path, with: "script")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return process.terminationStatus == 0 ? nil : (err.isEmpty ? "Syntax error" : err)
     }

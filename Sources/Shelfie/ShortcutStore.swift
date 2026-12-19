@@ -33,6 +33,8 @@ final class ShortcutStore {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var messageTask: Task<Void, Never>?
     @ObservationIgnored private var loading = false
+    /// False for stores made in tests, so they never touch the real files.
+    @ObservationIgnored private var persists = true
     /// True when the saved file couldn't be read and couldn't be backed up either. Then saving would lose it.
     @ObservationIgnored private var saveBlocked = false
     /// True when the saved file couldn't be fully read. Then Shelfie leaves the file and the shell scripts alone
@@ -59,6 +61,12 @@ final class ShortcutStore {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.saveNow() }
         }
+    }
+
+    /// A store that only lives in memory: it doesn't load, save or scan anything. For tests.
+    init(inMemory shortcuts: [Shortcut]) {
+        persists = false
+        self.shortcuts = shortcuts
     }
 
     func loadInstalledCommands() {
@@ -104,12 +112,29 @@ final class ShortcutStore {
         add(copy)
     }
 
-    func delete(_ id: Shortcut.ID) {
+    /// Deletes the shortcut. With an undo manager, Edit > Undo puts it back.
+    func delete(_ id: Shortcut.ID, undoManager: UndoManager? = nil) {
         guard let i = shortcuts.firstIndex(where: { $0.id == id }) else { return }
-        shortcuts.remove(at: i)
+        let removed = shortcuts.remove(at: i)
         if selection == id {
             selection = shortcuts.indices.contains(i) ? shortcuts[i].id : shortcuts.last?.id
         }
+        undoManager?.registerUndo(withTarget: self) { [weak undoManager] store in
+            MainActor.assumeIsolated { store.restore(removed, at: i, undoManager: undoManager) }
+        }
+        undoManager?.setActionName("Delete Shortcut")
+    }
+
+    /// Puts a deleted shortcut back at its old place and selects it. Redo deletes it again.
+    func restore(_ shortcut: Shortcut, at index: Int, undoManager: UndoManager? = nil) {
+        guard binding(for: shortcut.id) == nil else { return }
+        shortcuts.insert(shortcut, at: min(index, shortcuts.count))
+        section = .mine
+        selection = shortcut.id
+        undoManager?.registerUndo(withTarget: self) { [weak undoManager] store in
+            MainActor.assumeIsolated { store.delete(shortcut.id, undoManager: undoManager) }
+        }
+        undoManager?.setActionName("Delete Shortcut")
     }
 
     func move(from source: IndexSet, to destination: Int) {
@@ -164,7 +189,7 @@ final class ShortcutStore {
         return "\(base)\(n)"
     }
 
-    var generatedScript: String { ShellGenerator.script(for: shortcuts) }
+    var generatedScript: String { ShellGenerator.script(for: shortcuts, forBash: connectedShells.contains(.bash)) }
     var generatedFishScript: String { ShellGenerator.fishScript(for: shortcuts) }
 
     // MARK: - Ideas and found shortcuts
@@ -267,7 +292,7 @@ final class ShortcutStore {
     }
 
     private func scheduleSave() {
-        guard !loading else { return }
+        guard !loading, persists else { return }
         userChanged = true
         saveTask?.cancel()
         saveTask = Task { [weak self] in
@@ -282,6 +307,7 @@ final class ShortcutStore {
     @discardableResult
     func saveNow() -> Bool {
         saveTask?.cancel()
+        guard persists else { return false }
         guard ShortcutFile.maySave(readFailed: readFailed, backedUp: !saveBlocked, userChanged: userChanged) else { return false }
         do {
             try FileManager.default.createDirectory(
@@ -290,22 +316,26 @@ final class ShortcutStore {
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             try encoder.encode(shortcuts).write(to: Self.dataURL, options: .atomic)
 
+            // Check first and write only a script that passes, so a typo can't break every new shell.
             let script = generatedScript
-            try script.write(to: ShellKind.posixScriptURL, atomically: true, encoding: .utf8)
             var errors: [String] = []
             for shell in [ShellKind.zsh, .bash] where connectedShells.contains(shell) || shell == .zsh {
                 if let error = ShellGenerator.syntaxCheck(script, shell: shell.executable ?? "") {
                     errors.append("\(shell.title): \(error)")
                 }
             }
+            if errors.isEmpty {
+                try script.write(to: ShellKind.posixScriptURL, atomically: true, encoding: .utf8)
+            }
             if connectedShells.contains(.fish) {
                 let fish = generatedFishScript
-                try fish.write(to: ShellKind.fishScriptURL, atomically: true, encoding: .utf8)
                 if let exe = ShellKind.fish.executable, let error = ShellGenerator.syntaxCheck(fish, shell: exe) {
                     errors.append("fish: \(error)")
+                } else {
+                    try fish.write(to: ShellKind.fishScriptURL, atomically: true, encoding: .utf8)
                 }
             }
-            syntaxError = errors.isEmpty ? nil : errors.joined(separator: "\n")
+            syntaxError = errors.isEmpty ? nil : errors.joined(separator: "\n") + "\nThe shell file was not updated."
             lastError = nil
             // Let Spotlight, Siri and the Shortcuts app know the list of shortcuts changed.
             ShelfiePhrases.updateAppShortcutParameters()
@@ -348,6 +378,7 @@ final class ShortcutStore {
         do {
             try shell.disconnect()
             refreshConnections()
+            saveNow() // without bash, commands that only work in zsh go back into the file
             flash("Disconnected from \(shell.title)")
         } catch {
             lastError = "Could not disconnect \(shell.title): \(error.localizedDescription)"

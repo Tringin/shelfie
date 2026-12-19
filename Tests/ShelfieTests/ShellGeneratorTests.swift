@@ -45,6 +45,33 @@ final class ShellGeneratorTests: XCTestCase {
         }
     }
 
+    func testBigScriptDoesNotHang() {
+        // Far bigger than a pipe's 64 KB buffer. The functions are joined directly instead of going
+        // through script(for:), so validating 3000 shortcuts doesn't slow this test down.
+        let script = (0..<3000).map {
+            ShellGenerator.function(for: Shortcut(name: "cmd\($0)", kind: .command, command: "echo \"number \($0) of many\""))
+        }.joined(separator: "\n\n")
+        XCTAssertGreaterThan(script.utf8.count, 200_000)
+        for shell in shells {
+            XCTAssertNil(ShellGenerator.syntaxCheck(script, shell: shell), "\(shell) rejects the big script")
+        }
+    }
+
+    func testSyntaxErrorIsReportedWithoutTheTemporaryPath() throws {
+        let tmp = FileManager.default.temporaryDirectory.path
+        for shell in shells {
+            let error = try XCTUnwrap(ShellGenerator.syntaxCheck("echo ok\nif then\n", shell: shell), shell)
+            XCTAssertFalse(error.isEmpty, shell)
+            XCTAssertFalse(error.contains(tmp), "\(shell): \(error)")
+            XCTAssertFalse(error.contains("shelfie-check-"), "\(shell): \(error)")
+            XCTAssertTrue(error.contains("line 2") || error.contains("line 3"), "\(shell): \(error)")
+        }
+    }
+
+    func testMissingShellIsNotAnError() {
+        XCTAssertNil(ShellGenerator.syntaxCheck("if then", shell: "/no/such/shell"))
+    }
+
     func testEveryIdeaHasAValidUniqueName() {
         let shortcuts = Catalog.ideas.map(\.shortcut)
         for s in shortcuts {
@@ -59,6 +86,82 @@ final class ShellGeneratorTests: XCTestCase {
         guard let fish else { throw XCTSkip("fish is not installed") }
         let script = ShellGenerator.fishScript(for: Catalog.ideas.map(\.shortcut))
         XCTAssertNil(ShellGenerator.syntaxCheck(script, shell: fish))
+    }
+
+    func testBrokenCommandIsLeftOutAndTheRestStillLoads() throws {
+        let good = Shortcut(name: "hello", kind: .command, command: "echo hello")
+        let bad = Shortcut(name: "broken", kind: .command, command: "echo \"hi")
+        XCTAssertTrue(ShellGenerator.validate(bad, among: [good, bad]).isError)
+
+        let script = ShellGenerator.script(for: [good, bad])
+        XCTAssertFalse(script.contains("broken()"))
+        for shell in shells {
+            XCTAssertNil(ShellGenerator.syntaxCheck(script, shell: shell), "\(shell) rejects the script")
+            XCTAssertEqual(try run(script, "hello", shell: shell), "hello")
+        }
+    }
+
+    func testStrayBraceCantRunCodeWhenTheShellStarts() throws {
+        // Inside the function this still parses, but the middle line would run on every shell start.
+        let sneaky = Shortcut(name: "sneaky", kind: .command, command: "}\necho started\nother() {")
+        XCTAssertTrue(ShellGenerator.validate(sneaky, among: [sneaky]).isError)
+
+        let script = ShellGenerator.script(for: [sneaky])
+        for shell in shells {
+            XCTAssertEqual(try run(script, "true", shell: shell), "", "\(shell) ran code while loading")
+        }
+    }
+
+    func testAHeredocWorks() throws {
+        let heredoc = Shortcut(name: "greet", kind: .command, command: "cat <<EOF\nhello\nEOF")
+        XCTAssertFalse(ShellGenerator.validate(heredoc, among: [heredoc]).isError)
+        let script = ShellGenerator.script(for: [heredoc], forBash: true)
+        for shell in shells {
+            XCTAssertNil(ShellGenerator.syntaxCheck(script, shell: shell), "\(shell) rejects the script")
+            XCTAssertEqual(try run(script, "greet", shell: shell), "hello")
+        }
+    }
+
+    func testAnUnfinishedHeredocIsLeftOutAndTheRestStillLoads() throws {
+        // On its own this parses, but inside the function it would swallow the rest of the file.
+        let good = Shortcut(name: "hello", kind: .command, command: "echo hello")
+        let bad = Shortcut(name: "broken", kind: .command, command: "cat <<EOF\nhello")
+        XCTAssertTrue(ShellGenerator.validate(bad, among: [bad, good]).isError)
+
+        let script = ShellGenerator.script(for: [bad, good], forBash: true)
+        XCTAssertFalse(script.contains("broken()"))
+        for shell in shells {
+            XCTAssertNil(ShellGenerator.syntaxCheck(script, shell: shell), "\(shell) rejects the script")
+            XCTAssertEqual(try run(script, "hello", shell: shell), "hello")
+        }
+    }
+
+    func testAZshOnlyCommandIsLeftOutOnlyWhileBashIsConnected() throws {
+        let good = Shortcut(name: "hello", kind: .command, command: "echo hello")
+        let zshOnly = Shortcut(name: "each", kind: .command, command: "for f in a b; echo $f")
+        let result = ShellGenerator.validate(zshOnly, among: [zshOnly, good])
+        XCTAssertFalse(result.isError)
+        XCTAssertNotNil(result.message, "the editor says it only works in zsh")
+
+        let zshScript = ShellGenerator.script(for: [zshOnly, good])
+        XCTAssertEqual(try run(zshScript, "each", shell: "/bin/zsh"), "a\nb")
+
+        let bashScript = ShellGenerator.script(for: [zshOnly, good], forBash: true)
+        XCTAssertFalse(bashScript.contains("each()"))
+        for shell in shells {
+            XCTAssertNil(ShellGenerator.syntaxCheck(bashScript, shell: shell), "\(shell) rejects the script")
+            XCTAssertEqual(try run(bashScript, "hello", shell: shell), "hello")
+        }
+    }
+
+    func testATrailingBackslashCantSwallowTheClosingBrace() throws {
+        let good = Shortcut(name: "hello", kind: .command, command: "echo hello")
+        let bad = Shortcut(name: "slash", kind: .command, command: "echo hi \\")
+        let script = ShellGenerator.script(for: [bad, good], forBash: true)
+        for shell in shells {
+            XCTAssertNil(ShellGenerator.syntaxCheck(script, shell: shell), "\(shell) rejects the script")
+            XCTAssertEqual(try run(script, "hello", shell: shell), "hello")
+        }
     }
 
     // MARK: - Behaviour
@@ -158,7 +261,30 @@ final class ShellGeneratorTests: XCTestCase {
 
         let a = Shortcut(name: "same", kind: .command, command: "echo a")
         let b = Shortcut(name: "same", kind: .command, command: "echo b")
-        XCTAssertTrue(ShellGenerator.validate(b, among: [a, b]).isError, "duplicates are refused")
+        XCTAssertFalse(ShellGenerator.validate(a, among: [a, b]).isError, "the first one keeps working")
+        XCTAssertTrue(ShellGenerator.validate(b, among: [a, b]).isError, "later duplicates are refused")
+    }
+
+    func testDuplicateNameKeepsTheFirstShortcutInTheScript() {
+        let a = Shortcut(name: "x", kind: .command, command: "echo a")
+        let b = Shortcut(name: "x", kind: .command, command: "echo b")
+        XCTAssertEqual(ShellGenerator.usable([a, b]).map(\.id), [a.id])
+
+        let script = ShellGenerator.script(for: [a, b])
+        XCTAssertEqual(script.components(separatedBy: "\nx() {").count - 1, 1, "a's function appears exactly once")
+        XCTAssertTrue(script.contains("\necho a\n"))
+        XCTAssertFalse(script.contains("echo b"))
+    }
+
+    func testATurnedOffShortcutDoesntBlockItsName() {
+        var old = Shortcut(name: "x", kind: .command, command: "echo old")
+        old.isEnabled = false
+        let new = Shortcut(name: "x", kind: .command, command: "echo new")
+        XCTAssertFalse(ShellGenerator.validate(new, among: [old, new]).isError, "the turned off one is not in the shell")
+
+        let script = ShellGenerator.script(for: [old, new])
+        XCTAssertTrue(script.contains("\necho new\n"))
+        XCTAssertFalse(script.contains("echo old"))
     }
 }
 

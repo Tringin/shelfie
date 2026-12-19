@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct ShortcutEditor: View {
     @Environment(ShortcutStore.self) private var store
+    @Environment(\.undoManager) private var undoManager
     let id: Shortcut.ID
     @State private var confirmDelete = false
 
@@ -109,7 +110,7 @@ struct ShortcutEditor: View {
         }
         .navigationTitle(s.name.isEmpty ? "Untitled" : s.name)
         .confirmationDialog("Delete “\(s.name)”?", isPresented: $confirmDelete) {
-            Button("Delete", role: .destructive) { store.delete(id) }
+            Button("Delete", role: .destructive) { store.delete(id, undoManager: undoManager) }
         }
     }
 
