@@ -131,8 +131,16 @@ enum ShortcutFile {
 
     /// Reads the saved file. A file that exists but can't be opened is never mistaken for a missing one.
     static func read(_ url: URL) -> Contents {
-        guard FileManager.default.fileExists(atPath: url.path) else { return .missing }
-        guard let data = try? Data(contentsOf: url), let result = decode(data) else { return .unreadable }
+        // Decide from the read itself, not fileExists: that also says false when a folder above can't be searched.
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return .missing
+        } catch {
+            return .unreadable
+        }
+        guard let result = decode(data) else { return .unreadable }
         return .shortcuts(result.shortcuts, skipped: result.skipped)
     }
 
@@ -166,10 +174,15 @@ enum ShortcutFile {
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US_POSIX")
         format.dateFormat = "yyyyMMdd-HHmmss"
-        let copy = url.appendingPathExtension("corrupt-\(format.string(from: date))")
-        if !fm.fileExists(atPath: copy.path) {
-            try fm.copyItem(at: url, to: copy)
+        // A copy with the same name but other content (same second) is never reused: pick a free name.
+        let stamp = "corrupt-\(format.string(from: date))"
+        var copy = url.appendingPathExtension(stamp)
+        var n = 2
+        while fm.fileExists(atPath: copy.path) {
+            copy = url.appendingPathExtension("\(stamp)-\(n)")
+            n += 1
         }
+        try fm.copyItem(at: url, to: copy)
         return copy
     }
 

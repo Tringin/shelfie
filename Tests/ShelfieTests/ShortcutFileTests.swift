@@ -54,6 +54,35 @@ final class ShortcutFileTests: XCTestCase {
         XCTAssertEqual(ShortcutFile.read(file), .unreadable, "a file that can't be opened must not look like a first launch")
     }
 
+    func testAFileInAFolderThatCantBeSearchedIsUnreadableNotMissing() throws {
+        let dir = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let locked = dir.appendingPathComponent("locked")
+        try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+        let file = locked.appendingPathComponent("shortcuts.json")
+        try Data(#"[{"name": "one"}]"#.utf8).write(to: file)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
+        XCTAssertEqual(ShortcutFile.read(file), .unreadable, "a locked folder must not look like a first launch")
+    }
+
+    func testABackupWithTheSameNameButOtherContentIsNotReused() throws {
+        let dir = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("shortcuts.json")
+        let sameSecond = Date(timeIntervalSince1970: 0)
+
+        try Data("broken".utf8).write(to: file)
+        let first = try ShortcutFile.backUp(file, date: sameSecond)
+        try Data("broken differently".utf8).write(to: file)
+        let second = try ShortcutFile.backUp(file, date: sameSecond)
+
+        XCTAssertNotEqual(first, second)
+        XCTAssertEqual(try String(contentsOf: first, encoding: .utf8), "broken")
+        XCTAssertEqual(try String(contentsOf: second, encoding: .utf8), "broken differently")
+    }
+
     func testAFileThatIsNotAListIsUnreadable() throws {
         let dir = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: dir) }
