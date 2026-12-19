@@ -56,15 +56,38 @@
   </article>
 </main>
 <footer class="footer wrap">
-  <a class="wordmark dark" href="{{ '/' | relative_url }}">SHELFIE</a>
-  <nav>
-    <a href="{{ '/getting-started/' | relative_url }}">Getting started</a>
-    <a href="{{ '/the-app/' | relative_url }}">The app</a>
-    <a href="{{ '/faq/' | relative_url }}">FAQ</a>
-    <a href="{{ '/development/' | relative_url }}">Contributing</a>
-    <a href="https://github.com/zeaiso/shelfie">GitHub</a>
-  </nav>
-  <p>MIT license · by <a href="https://github.com/zeaiso">zeaiso</a></p>
+  <div class="foot-brand">
+    <a class="wordmark dark" href="{{ '/' | relative_url }}">SHELFIE</a>
+    <p class="hand foot-note">made for everyone who forgets ♡</p>
+  </div>
+  <div class="foot-groups">
+    <details class="foot-group" open>
+      <summary>Start here</summary>
+      <div class="foot-links">
+        <a href="{{ '/getting-started/' | relative_url }}">Getting started</a>
+        <a href="{{ '/the-app/' | relative_url }}">The app</a>
+        <a href="{{ '/shortcut-types/' | relative_url }}">Shortcut types</a>
+        <a href="{{ '/faq/' | relative_url }}">FAQ</a>
+      </div>
+    </details>
+    <details class="foot-group" open>
+      <summary>Go deeper</summary>
+      <div class="foot-links">
+        <a href="{{ '/how-it-works/' | relative_url }}">How it works</a>
+        <a href="{{ '/shortcuts-app/' | relative_url }}">Shortcuts and AI</a>
+        <a href="{{ '/linux/' | relative_url }}">On Linux</a>
+      </div>
+    </details>
+    <details class="foot-group" open>
+      <summary>The project</summary>
+      <div class="foot-links">
+        <a href="https://github.com/zeaiso/shelfie/releases/latest">Download</a>
+        <a href="https://github.com/zeaiso/shelfie">GitHub</a>
+        <a href="{{ '/development/' | relative_url }}">Contributing</a>
+      </div>
+    </details>
+  </div>
+  <p class="foot-legal">MIT license · by <a href="https://github.com/zeaiso">zeaiso</a></p>
 </footer>
 <script src="{{ '/assets/site.js' | relative_url }}"></script>
 </body>

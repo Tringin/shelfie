@@ -257,10 +257,23 @@ code { font: 0.86em var(--mono); background: rgba(111, 88, 73, 0.12); padding: 0
 
 .note-b { position: absolute; right: 13%; bottom: 40px; font-size: 1.8rem; color: var(--latte) !important; transform: rotate(-6deg); }
 
-.footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding-top: 34px; padding-bottom: 50px; border-top: 1.5px solid var(--line); color: var(--muted); font-size: 0.95rem; }
-.footer nav { display: flex; gap: 26px; flex-wrap: wrap; }
+/* FOOTER: three link groups. On phones they turn into an accordion (see the 640px block) */
+.footer { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "note groups" "mark mark" "legal legal"; gap: 0 60px;
+  max-width: none; padding: 56px 60px 26px; border-radius: 6px; overflow: hidden; font-size: 0.95rem; color: rgba(246, 235, 206, 0.6);
+  background: radial-gradient(800px 420px at 100% 0%, rgba(229, 191, 137, 0.16), transparent 70%), var(--bean); }
 .footer a { text-decoration: none; transition: color 0.2s ease; }
-.footer a:hover { color: var(--roast); }
+.footer a:hover { color: var(--caramel); }
+.foot-brand { display: contents; }
+.footer .wordmark.dark { grid-area: mark; display: block; margin: 70px 0 10px; font-size: clamp(5rem, calc((100vw - 160px) / 2.95), 28rem); line-height: 0.8;
+  letter-spacing: 0.01em; color: var(--cream); padding-bottom: 28px; }
+.foot-note { grid-area: note; align-self: start; font-size: 1.8rem; color: var(--caramel); transform: rotate(-3deg); transform-origin: left; }
+.foot-groups { grid-area: groups; display: grid; grid-template-columns: repeat(3, auto); gap: 70px; }
+.foot-group summary { list-style: none; pointer-events: none; margin-bottom: 16px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--caramel); }
+.foot-group summary::-webkit-details-marker { display: none; }
+.foot-links { display: flex; flex-direction: column; gap: 10px; }
+.foot-links a { color: rgba(246, 235, 206, 0.85); }
+.foot-legal { grid-area: legal; padding-top: 22px; border-top: 1px solid rgba(246, 235, 206, 0.14); font-size: 0.85rem; }
+.foot-legal a { color: var(--caramel); }
 
 /* Docs pages */
 .doc-top { margin: 18px; border-radius: 6px; color: var(--cream); padding-top: 96px; padding-bottom: 54px; position: relative; overflow: hidden;
@@ -381,8 +394,21 @@ code { font: 0.86em var(--mono); background: rgba(111, 88, 73, 0.12); padding: 0
   .spec dl { grid-template-columns: 76px 1fr; }
   .cta { padding-top: 90px; padding-bottom: 80px; }
   .cta .pill-dark.big { width: 100%; padding: 20px; font-size: 1.15rem; }
-  .footer { flex-direction: column; align-items: flex-start; gap: 18px; }
-  .footer nav { gap: 10px 20px; }
+  /* Footer: same dark card, the groups become an accordion */
+  body > .footer { display: block; margin: 70px 10px 10px; padding: 34px 22px 22px; }
+  .footer .wordmark.dark { margin: 0; font-size: 4.6rem; line-height: 0.9; letter-spacing: 0.02em; }
+  .foot-note { margin: 10px 0 30px; font-size: 1.6rem; }
+  .foot-groups { display: block; border-top: 1px solid rgba(246, 235, 206, 0.14); }
+  .foot-group { border-bottom: 1px solid rgba(246, 235, 206, 0.14); }
+  .foot-group summary { pointer-events: auto; cursor: pointer; position: relative; margin: 0; padding: 20px 40px 18px 0;
+    font: 400 1.7rem/1 var(--display); letter-spacing: 0.02em; text-transform: none; color: var(--cream); }
+  .foot-group summary::before, .foot-group summary::after { content: ""; position: absolute; right: 4px; top: 50%; width: 16px; height: 2px; margin-top: -1px;
+    background: var(--caramel); transition: transform 0.25s ease; }
+  .foot-group summary::after { transform: rotate(90deg); }
+  .foot-group[open] summary::after { transform: rotate(0deg); }
+  .foot-links { gap: 0; padding: 0 0 16px; animation: foot-in 0.25s ease; }
+  .foot-links a { padding: 9px 0; font-size: 1.05rem; }
+  .foot-legal { margin-top: 26px; padding-top: 0; border: 0; font-size: 0.82rem; }
   .doc-top { margin: 10px; border-radius: 6px; }
   .doc { padding: 26px 22px 80px; }
   .doc-side { margin: 0 -22px; padding: 0 22px; }
@@ -402,5 +428,15 @@ code { font: 0.86em var(--mono); background: rgba(111, 88, 73, 0.12); padding: 0
 
 /* Keep the footer at the bottom, even on short pages */
 body > main { flex: 1 0 auto; width: 100%; }
-body > .footer { width: 100%; flex-shrink: 0; }
+body > .footer { flex-shrink: 0; margin: 100px 18px 18px; }
+@media (max-width: 640px) { body > .footer { margin: 70px 10px 10px; } }
+@media (min-width: 641px) and (max-width: 1000px) {
+  .footer { grid-template-columns: 1fr; grid-template-areas: "note" "groups" "mark" "legal"; padding: 48px 44px 24px; }
+  .foot-note { margin-bottom: 40px; }
+  .foot-groups { gap: 50px; }
+  .footer .wordmark.dark { font-size: calc((100vw - 124px) / 2.95); }
+}
 .tour + .inside { margin-top: 100px; }
+
+@keyframes foot-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .foot-links { animation: none; } }

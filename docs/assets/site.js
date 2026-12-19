@@ -59,3 +59,13 @@
     side.scrollLeft = current.offsetLeft - (side.clientWidth - current.offsetWidth) / 2;
   }
 })();
+
+// Footer: link groups are an accordion on phones (closed to start) and plain open columns elsewhere.
+(function () {
+  const groups = document.querySelectorAll('.foot-group');
+  if (!groups.length) return;
+  const phone = window.matchMedia('(max-width: 640px)');
+  const apply = () => groups.forEach((g) => { g.open = !phone.matches; });
+  apply();
+  phone.addEventListener('change', apply);
+})();
